@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.UI;
@@ -21,76 +22,53 @@ public class EnemyHealth : MonoBehaviour
 
     [Header("Death Settings")]
     [SerializeField] private bool destroyOnDeath = false;
-    [SerializeField] private float destroyDelay = 0.25f;
+    [SerializeField] private float deathAnimationDelay = 0.25f;
     [SerializeField] private bool debugLogs = true;
 
     public float MaxHealth => maxHealth;
     public float CurrentHealth => currentHealth;
-    public bool IsDead => currentHealth <= 0f;
+    public bool IsDead => currentHealth <= 0f || hasDied;
 
     private float targetRatio = 1f;
+    private float visualRatio = 1f;
     private Camera activeCamera;
     private bool hasDied;
+    private Coroutine deathRoutine;
 
     private void Awake()
     {
-        currentHealth = maxHealth;
-        targetRatio = maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 0f;
+        currentHealth = Mathf.Max(1f, maxHealth);
+        targetRatio = Mathf.Clamp01(currentHealth / maxHealth);
+        visualRatio = targetRatio;
         hasDied = false;
 
-        if (fillImage == null && healthSlider != null && healthSlider.fillRect != null)
-        {
-            fillImage = healthSlider.fillRect.GetComponent<Image>();
-        }
-
-        if (healthSlider == null && fillImage != null)
-        {
-            healthSlider = fillImage.GetComponentInParent<Slider>();
-        }
-
-        if (healthSlider != null)
-        {
-            healthSlider.minValue = 0f;
-            healthSlider.maxValue = 1f;
-            healthSlider.wholeNumbers = false;
-            healthSlider.value = targetRatio;
-        }
-
-        if (fillImage != null)
-        {
-            fillImage.type = Image.Type.Filled;
-            fillImage.fillMethod = Image.FillMethod.Horizontal;
-            fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
-            fillImage.fillAmount = targetRatio;
-        }
-
-        if (healthCanvas == null && fillImage != null)
-        {
-            healthCanvas = fillImage.GetComponentInParent<Canvas>();
-        }
-
-        if (healthCanvas != null && hideWhenFull)
-        {
-            healthCanvas.gameObject.SetActive(targetRatio < 1f && currentHealth > 0f);
-        }
-
+        ResolveUIReferences();
+        ConfigureUIElements();
         ResolveCamera();
-        UpdateVisualsImmediate(targetRatio);
+        UpdateVisualsImmediate(visualRatio);
+    }
+
+    private void OnEnable()
+    {
+        if (hasDied && currentHealth > 0f)
+        {
+            hasDied = false;
+            targetRatio = Mathf.Clamp01(currentHealth / maxHealth);
+            visualRatio = targetRatio;
+            UpdateVisualsImmediate(visualRatio);
+        }
     }
 
     private void LateUpdate()
     {
-        float currentVisual = fillImage != null
-            ? fillImage.fillAmount
-            : (healthSlider != null ? healthSlider.value : targetRatio);
-
-        float nextVisual = Mathf.Lerp(currentVisual, targetRatio, Time.unscaledDeltaTime * smoothSpeed);
-        if (Mathf.Abs(nextVisual - targetRatio) < 0.001f)
+        float nextVisual = Mathf.MoveTowards(visualRatio, targetRatio, Time.unscaledDeltaTime * smoothSpeed);
+        if (Mathf.Abs(nextVisual - targetRatio) < 0.0005f)
         {
             nextVisual = targetRatio;
         }
 
-        UpdateVisualsImmediate(nextVisual);
+        visualRatio = nextVisual;
+        UpdateVisualsImmediate(visualRatio);
 
         if (healthCanvas == null || !healthCanvas.gameObject.activeInHierarchy)
             return;
@@ -113,6 +91,69 @@ public class EnemyHealth : MonoBehaviour
             {
                 healthCanvas.transform.rotation = Quaternion.LookRotation(lookDir);
             }
+        }
+    }
+
+    private void ResolveUIReferences()
+    {
+        if (healthCanvas == null)
+        {
+            healthCanvas = GetComponentInChildren<Canvas>(true);
+        }
+
+        if (healthSlider == null && healthCanvas != null)
+        {
+            healthSlider = healthCanvas.GetComponentInChildren<Slider>(true);
+        }
+
+        if (fillImage == null)
+        {
+            if (healthSlider != null && healthSlider.fillRect != null)
+            {
+                fillImage = healthSlider.fillRect.GetComponent<Image>();
+            }
+
+            if (fillImage == null && healthCanvas != null)
+            {
+                Image[] images = healthCanvas.GetComponentsInChildren<Image>(true);
+                foreach (Image img in images)
+                {
+                    if (img.gameObject.name.ToLower().Contains("fill"))
+                    {
+                        fillImage = img;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (healthSlider == null && fillImage != null)
+        {
+            healthSlider = fillImage.GetComponentInParent<Slider>();
+        }
+    }
+
+    private void ConfigureUIElements()
+    {
+        if (healthSlider != null)
+        {
+            healthSlider.minValue = 0f;
+            healthSlider.maxValue = 1f;
+            healthSlider.wholeNumbers = false;
+            healthSlider.value = visualRatio;
+        }
+
+        if (fillImage != null)
+        {
+            fillImage.type = Image.Type.Filled;
+            fillImage.fillMethod = Image.FillMethod.Horizontal;
+            fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fillImage.fillAmount = visualRatio;
+        }
+
+        if (healthCanvas != null && hideWhenFull)
+        {
+            healthCanvas.gameObject.SetActive(targetRatio < 1f && currentHealth > 0f);
         }
     }
 
@@ -149,8 +190,9 @@ public class EnemyHealth : MonoBehaviour
     {
         maxHealth = Mathf.Max(1f, newMaxHealth);
         currentHealth = refill ? maxHealth : Mathf.Clamp(currentHealth, 0f, maxHealth);
-        targetRatio = maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 0f;
-        UpdateVisualsImmediate(targetRatio);
+        targetRatio = Mathf.Clamp01(currentHealth / maxHealth);
+        visualRatio = targetRatio;
+        UpdateVisualsImmediate(visualRatio);
     }
 
     public void TakeDamage(int damage)
@@ -160,7 +202,7 @@ public class EnemyHealth : MonoBehaviour
 
     public void TakeDamage(float damage)
     {
-        if (damage <= 0f || IsDead || hasDied)
+        if (damage <= 0f || hasDied)
             return;
 
         currentHealth = Mathf.Clamp(currentHealth - damage, 0f, maxHealth);
@@ -168,7 +210,7 @@ public class EnemyHealth : MonoBehaviour
 
         if (debugLogs)
         {
-            Debug.Log($"[EnemyHealth] {name} -{damage} HP -> {currentHealth}/{maxHealth} (ratio={targetRatio:0.00})");
+            Debug.Log($"[EnemyHealth] {name} -{damage} HP -> {currentHealth}/{maxHealth} (ratio={targetRatio:0.00}, fill={(fillImage != null ? fillImage.name : "null")})");
         }
 
         if (healthCanvas != null && hideWhenFull)
@@ -178,36 +220,35 @@ public class EnemyHealth : MonoBehaviour
 
         if (currentHealth <= 0f)
         {
-            OnEnemyDead();
+            StartDeathSequence();
         }
     }
 
     public void Heal(float amount)
     {
-        if (amount <= 0f || IsDead || hasDied)
+        if (amount <= 0f || hasDied)
             return;
 
         currentHealth = Mathf.Clamp(currentHealth + amount, 0f, maxHealth);
         targetRatio = maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 0f;
+
+        if (healthCanvas != null && hideWhenFull)
+        {
+            healthCanvas.gameObject.SetActive(targetRatio < 1f && currentHealth > 0f);
+        }
     }
 
-    private void OnEnemyDead()
+    private void StartDeathSequence()
     {
         if (hasDied)
             return;
 
         hasDied = true;
+        targetRatio = 0f;
 
         if (debugLogs)
         {
             Debug.Log($"[EnemyHealth] {name} đã hết máu!");
-        }
-
-        UpdateVisualsImmediate(0f);
-
-        if (healthCanvas != null)
-        {
-            healthCanvas.gameObject.SetActive(false);
         }
 
         NavMeshAgent agent = GetComponentInChildren<NavMeshAgent>();
@@ -234,9 +275,35 @@ public class EnemyHealth : MonoBehaviour
             rb.isKinematic = true;
         }
 
+        if (deathRoutine != null)
+        {
+            StopCoroutine(deathRoutine);
+        }
+        deathRoutine = StartCoroutine(FinishDeathAfterBarDrains());
+    }
+
+    private IEnumerator FinishDeathAfterBarDrains()
+    {
+        float waitTimer = 0f;
+        float maxWait = Mathf.Max(0.15f, deathAnimationDelay);
+
+        while (visualRatio > 0.01f && waitTimer < maxWait)
+        {
+            waitTimer += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        visualRatio = 0f;
+        UpdateVisualsImmediate(0f);
+
+        if (healthCanvas != null)
+        {
+            healthCanvas.gameObject.SetActive(false);
+        }
+
         if (destroyOnDeath)
         {
-            Destroy(gameObject, destroyDelay);
+            Destroy(gameObject);
         }
         else
         {
