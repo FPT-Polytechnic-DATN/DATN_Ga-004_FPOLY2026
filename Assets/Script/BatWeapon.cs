@@ -7,6 +7,7 @@ public class BatWeapon : MonoBehaviour
 {
     [Header("Pickup & Hold Settings")]
     [SerializeField] private float pickupRange = 3f;
+    [SerializeField] private Sprite hudIcon;
     [Tooltip("Tự reset localPosition về (0, 0, 0) khi nhặt gậy.")]
     [SerializeField] private bool resetLocalPositionOnEquip = true;
     [SerializeField] private Vector3 holdLocalPosition = Vector3.zero;
@@ -23,11 +24,28 @@ public class BatWeapon : MonoBehaviour
     [SerializeField] private string enemyTag = "Enemy";
 
     [Header("Melee Attack Settings")]
+    [SerializeField] private bool allowDirectMouseAttack = true;
     [SerializeField] private int damagePerHit = 20;
     [SerializeField] private float attackCooldown = 0.45f;
     [SerializeField] private float hitStartDelay = 0f;
     [SerializeField] private float hitActiveDuration = 0.65f;
     [SerializeField] private float swingCheckRadius = 1.7f;
+
+    [Header("Blood Splash VFX & SFX")]
+    [Tooltip("Kéo Prefab Particle System vết máu tóe vào đây.")]
+    [SerializeField] private GameObject bloodSplashPrefab;
+    [Tooltip("Thời gian tự hủy object hiệu ứng máu sau khi spawn.")]
+    [SerializeField] private float bloodEffectLifetime = 2f;
+    [Tooltip("Độ lệch chiều cao điểm tóe máu trên người quái nếu không lấy được điểm chạm chính xác.")]
+    [SerializeField] private float fallbackBloodHeightOffset = 1.2f;
+    [Tooltip("File âm thanh tóe máu khi đập trúng quái.")]
+    [SerializeField] private AudioClip bloodSplashSound;
+    [Range(0f, 1f)][SerializeField] private float bloodSoundVolume = 1f;
+    [SerializeField] private Vector2 pitchRange = new Vector2(0.92f, 1.08f);
+
+    [Header("Optional Animator")]
+    [SerializeField] private Animator weaponOrPlayerAnimator;
+    [SerializeField] private string attackTriggerName = "Attack";
 
     [Header("Debug")]
     [SerializeField] private bool debugLogs = true;
@@ -42,6 +60,7 @@ public class BatWeapon : MonoBehaviour
     private readonly HashSet<EnemyHealth> hitEnemiesInSwing = new HashSet<EnemyHealth>();
     private readonly List<Collider> allBatColliders = new List<Collider>();
     private Rigidbody rb;
+    private AudioSource batAudioSource;
 
     public bool IsEquipped => isEquipped;
     public float AttackCooldown => attackCooldown;
@@ -51,14 +70,35 @@ public class BatWeapon : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         initialWorldScale = transform.lossyScale;
 
+        batAudioSource = GetComponent<AudioSource>();
+        if (batAudioSource == null)
+        {
+            batAudioSource = gameObject.AddComponent<AudioSource>();
+            batAudioSource.playOnAwake = false;
+            batAudioSource.spatialBlend = 1f;
+        }
+
         EnsureHitBoxCollider();
         allBatColliders.AddRange(GetComponentsInChildren<Collider>(true));
         SetEquippedState(false);
+
+        if (PlayerStatusHUD.Instance != null)
+        {
+            PlayerStatusHUD.Instance.SetHasStick(false, hudIcon);
+        }
     }
 
     private void Update()
     {
-        if (isEquipped && isHitWindowOpen)
+        if (!isEquipped)
+            return;
+
+        if (allowDirectMouseAttack && Input.GetMouseButtonDown(0))
+        {
+            TryStartAttack();
+        }
+
+        if (isHitWindowOpen)
         {
             ScanTaggedEnemies();
         }
@@ -120,6 +160,11 @@ public class BatWeapon : MonoBehaviour
 
         SetEquippedState(true);
 
+        if (PlayerStatusHUD.Instance != null)
+        {
+            PlayerStatusHUD.Instance.SetHasStick(true, hudIcon);
+        }
+
         if (debugLogs)
         {
             Debug.Log($"[BatWeapon] Đã cầm gậy vào {holdParent.name} | Damage={damagePerHit} | Enemy Tag='{enemyTag}'");
@@ -160,6 +205,12 @@ public class BatWeapon : MonoBehaviour
             return false;
 
         nextAttackTime = Time.time + attackCooldown;
+
+        if (weaponOrPlayerAnimator != null && !string.IsNullOrEmpty(attackTriggerName))
+        {
+            weaponOrPlayerAnimator.SetTrigger(attackTriggerName);
+        }
+
         StartCoroutine(AttackWindowRoutine());
         return true;
     }
@@ -212,12 +263,14 @@ public class BatWeapon : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        TryHitTarget(other.gameObject);
+        Vector3 hitPoint = other.ClosestPoint(transform.position);
+        TryHitTarget(other.gameObject, hitPoint);
     }
 
     private void OnTriggerStay(Collider other)
     {
-        TryHitTarget(other.gameObject);
+        Vector3 hitPoint = other.ClosestPoint(transform.position);
+        TryHitTarget(other.gameObject, hitPoint);
     }
 
     private void ScanTaggedEnemies()
@@ -234,7 +287,8 @@ public class BatWeapon : MonoBehaviour
         {
             if (col != null)
             {
-                TryHitTarget(col.gameObject);
+                Vector3 hitPoint = col.ClosestPoint(origin);
+                TryHitTarget(col.gameObject, hitPoint);
             }
         }
     }
@@ -256,7 +310,7 @@ public class BatWeapon : MonoBehaviour
         return false;
     }
 
-    private void TryHitTarget(GameObject target)
+    private void TryHitTarget(GameObject target, Vector3 hitPoint)
     {
         if (!isEquipped || !isHitWindowOpen || target == null)
             return;
@@ -276,12 +330,46 @@ public class BatWeapon : MonoBehaviour
 
         hitEnemiesInSwing.Add(enemy);
 
+        SpawnBloodSplash(enemy.transform, hitPoint);
+        PlayBloodSound();
+
         if (debugLogs)
         {
             Debug.Log($"[BatWeapon] Trúng {enemy.name} | dmg={damagePerHit}");
         }
 
         enemy.TakeDamage(damagePerHit);
+    }
+
+    private void SpawnBloodSplash(Transform enemyTransform, Vector3 hitPoint)
+    {
+        if (bloodSplashPrefab == null || enemyTransform == null)
+            return;
+
+        Vector3 spawnPos = hitPoint;
+        if (spawnPos == Vector3.zero || Vector3.Distance(spawnPos, enemyTransform.position) > 4f)
+        {
+            spawnPos = enemyTransform.position + Vector3.up * fallbackBloodHeightOffset;
+        }
+
+        Vector3 splashDir = ownerRoot != null ? ownerRoot.forward : transform.forward;
+        if (splashDir.sqrMagnitude < 0.001f)
+            splashDir = Vector3.forward;
+
+        Quaternion spawnRot = Quaternion.LookRotation(splashDir);
+        GameObject splashObj = Instantiate(bloodSplashPrefab, spawnPos, spawnRot);
+        Destroy(splashObj, Mathf.Max(0.2f, bloodEffectLifetime));
+    }
+
+    private void PlayBloodSound()
+    {
+        if (bloodSplashSound == null || batAudioSource == null)
+            return;
+
+        float minPitch = Mathf.Min(pitchRange.x, pitchRange.y);
+        float maxPitch = Mathf.Max(pitchRange.x, pitchRange.y);
+        batAudioSource.pitch = Random.Range(minPitch, maxPitch);
+        batAudioSource.PlayOneShot(bloodSplashSound, bloodSoundVolume);
     }
 
     private void OnDrawGizmosSelected()
