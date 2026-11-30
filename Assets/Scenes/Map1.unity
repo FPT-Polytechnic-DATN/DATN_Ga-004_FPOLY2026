@@ -11071,7 +11071,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
   Loop: 0
@@ -14208,6 +14208,10 @@ PrefabInstance:
     - target: {fileID: 6830186446354260777, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
       propertyPath: m_Resource
       value: 
+      objectReference: {fileID: 8300000, guid: b5777fc267efb344aab07b59a1c77842, type: 3}
+    - target: {fileID: 6830186446354260777, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
+      propertyPath: m_PlayOnAwake
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6860031559262852181, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
       propertyPath: m_Convex
@@ -14240,6 +14244,14 @@ PrefabInstance:
     - target: {fileID: 6897206670702917830, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
       propertyPath: m_Center.z
       value: -0.29323232
+      objectReference: {fileID: 0}
+    - target: {fileID: 6897745083417656189, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
+      propertyPath: m_Resource
+      value: 
+      objectReference: {fileID: 8300000, guid: b5777fc267efb344aab07b59a1c77842, type: 3}
+    - target: {fileID: 6897745083417656189, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
+      propertyPath: m_PlayOnAwake
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6908065413484712471, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
       propertyPath: m_LocalPosition.x
