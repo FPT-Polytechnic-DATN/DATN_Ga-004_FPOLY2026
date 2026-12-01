@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using TMPro;
 
 [RequireComponent(typeof(AudioSource))]
 public class PlayerFlashlight : MonoBehaviour
@@ -6,108 +8,323 @@ public class PlayerFlashlight : MonoBehaviour
     [Header("Settings")]
     public float pickupRange = 3f;
     public KeyCode pickupKey = KeyCode.R;
+    public KeyCode alternatePickupKey = KeyCode.E;
     public KeyCode turnOnKey = KeyCode.F;
 
-    [Header("References")]
+    [Header("Battery Pickup Settings")]
+    public bool allowBatteryPickup = true;
+    [Tooltip("Để trống nếu chưa tạo Tag trong Tag Manager, hoặc nhập đúng Tag đã tạo (ví dụ Battery).")]
+    public string batteryTag = "";
+    public float batteryRestoreSeconds = 30f;
+
+    [Header("Battery Settings")]
+    public float maxBatterySeconds = 60f;
+    public float currentBatterySeconds = 60f;
+    [Tooltip("Tốc độ tụt pin mỗi giây. Đặt 0.3 - 0.5 để tụt chậm và mượt.")]
+    public float drainRatePerSecond = 0.4f;
+    [Tooltip("True = thay pin mới (đầy 100%). False = cộng thêm lượng pin theo batteryRestoreSeconds.")]
+    public bool replaceWithFullBattery = true;
+
+    [Header("References & UI")]
     public Transform flashlightHolder;
     public Light flashlightLight;
+    [Tooltip("Tùy chọn: thêm đèn phụ góc rộng/cường độ nhẹ để tạo ánh sáng mờ tỏa xung quanh.")]
+    public Light ambientFillLight;
+    [Range(0f, 1f)] public float ambientFillRatio = 0.25f;
+    public Sprite hudFlashlightIcon;
+    [Tooltip("Kéo TMP_Text % pin (phantram) vào đây.")]
+    public TMP_Text batteryPercentText;
 
-    [Header("Pickup Sound")]
+    [Header("Audio")]
     public AudioClip pickupSound;
+    public AudioClip toggleSound;
+    public AudioClip emptyBatterySound;
+    public AudioClip reloadBatterySound;
     [Range(0f, 1f)] public float pickupVolume = 1f;
 
     private Transform cameraTransform;
     private GameObject worldFlashlight;
     private bool hasFlashlight = false;
     private bool isTurnedOn = false;
+    private float baseMainLightIntensity = 1f;
+    private float baseAmbientLightIntensity = 1f;
     private AudioSource audioSource;
+    private readonly HashSet<GameObject> pickedUpBatteries = new HashSet<GameObject>();
+
+    public bool HasFlashlight => hasFlashlight;
+    public bool IsTurnedOn => isTurnedOn;
+    public float CurrentBatteryPercent => maxBatterySeconds > 0f
+        ? Mathf.Clamp01(currentBatterySeconds / maxBatterySeconds) * 100f
+        : 0f;
 
     void Start()
     {
         audioSource = GetComponent<AudioSource>();
         audioSource.playOnAwake = false;
 
-        // Tự động tìm đèn pin dưới đất
+        if (flashlightLight != null)
+            baseMainLightIntensity = flashlightLight.intensity;
+
+        if (ambientFillLight != null)
+            baseAmbientLightIntensity = ambientFillLight.intensity;
+
+        currentBatterySeconds = Mathf.Clamp(currentBatterySeconds, 0f, maxBatterySeconds);
+
         GameObject foundLight = GameObject.FindWithTag("Flashlight");
         if (foundLight != null)
             worldFlashlight = foundLight;
 
-        // Tự động tìm Camera của Player
         if (Camera.main != null)
             cameraTransform = Camera.main.transform;
         else
             cameraTransform = GetComponentInChildren<Camera>()?.transform;
 
-        // Ban đầu tắt đèn
-        if (flashlightLight != null)
-            flashlightLight.enabled = false;
+        isTurnedOn = false;
+        ApplyLightState();
+        SyncHUD();
     }
 
     void Update()
     {
-        // Nhấn R để nhặt đèn
+        bool pressedPickup = Input.GetKeyDown(pickupKey) || Input.GetKeyDown(alternatePickupKey);
+
         if (!hasFlashlight && worldFlashlight != null)
         {
             float distance = Vector3.Distance(
                 transform.position, worldFlashlight.transform.position);
 
-            if (distance <= pickupRange && Input.GetKeyDown(pickupKey))
+            if (distance <= pickupRange && pressedPickup)
                 PickUpFlashlight();
         }
 
-        // Nhấn F để bật đèn
-        else if (hasFlashlight && !isTurnedOn && Input.GetKeyDown(turnOnKey))
+        if (allowBatteryPickup && pressedPickup)
         {
-            TurnOnLight();
+            TryPickupNearbyBattery();
         }
 
-        // Đèn đi theo hướng nhìn của Camera
+        if (hasFlashlight && Input.GetKeyDown(turnOnKey))
+        {
+            ToggleLight();
+        }
+
+        if (hasFlashlight && isTurnedOn)
+        {
+            currentBatterySeconds -= drainRatePerSecond * Time.deltaTime;
+
+            if (currentBatterySeconds <= 0f)
+            {
+                currentBatterySeconds = 0f;
+                isTurnedOn = false;
+                ApplyLightState();
+
+                if (emptyBatterySound != null && audioSource != null)
+                    audioSource.PlayOneShot(emptyBatterySound, pickupVolume);
+            }
+        }
+
         if (isTurnedOn && flashlightLight != null && cameraTransform != null)
         {
             flashlightLight.transform.position = cameraTransform.position;
             flashlightLight.transform.rotation = cameraTransform.rotation;
         }
+
+        if (isTurnedOn && ambientFillLight != null && cameraTransform != null)
+        {
+            ambientFillLight.transform.position = cameraTransform.position + cameraTransform.forward * 0.5f;
+            ambientFillLight.transform.rotation = cameraTransform.rotation;
+        }
+
+        if (hasFlashlight)
+        {
+            SyncHUD();
+        }
+    }
+
+    private void TryPickupNearbyBattery()
+    {
+        Collider[] hits = Physics.OverlapSphere(transform.position, pickupRange, ~0, QueryTriggerInteraction.Collide);
+        GameObject nearestBattery = null;
+        float bestDist = float.MaxValue;
+
+        foreach (Collider col in hits)
+        {
+            if (col == null)
+                continue;
+
+            GameObject candidate = col.gameObject;
+            if (pickedUpBatteries.Contains(candidate) || !IsBatteryObject(candidate))
+                continue;
+
+            float dist = Vector3.Distance(transform.position, candidate.transform.position);
+            if (dist < bestDist)
+            {
+                bestDist = dist;
+                nearestBattery = candidate;
+            }
+        }
+
+        if (nearestBattery != null)
+        {
+            pickedUpBatteries.Add(nearestBattery);
+            AddBattery(batteryRestoreSeconds);
+            nearestBattery.SetActive(false);
+            Destroy(nearestBattery);
+            Debug.Log($"Đã nhặt pin: {nearestBattery.name}");
+        }
+    }
+
+    private bool IsBatteryObject(GameObject obj)
+    {
+        if (!string.IsNullOrWhiteSpace(batteryTag))
+        {
+            try
+            {
+                if (obj.CompareTag(batteryTag))
+                    return true;
+            }
+            catch
+            {
+            }
+        }
+
+        Transform current = obj.transform;
+        while (current != null)
+        {
+            string lowerName = current.name.ToLower();
+            if (lowerName.Contains("battery"))
+                return true;
+            current = current.parent;
+        }
+
+        return false;
     }
 
     void PickUpFlashlight()
     {
         hasFlashlight = true;
 
-        // Phát tiếng nhặt đồ đúng thời điểm nhặt thành công
         if (pickupSound != null && audioSource != null)
             audioSource.PlayOneShot(pickupSound, pickupVolume);
 
-        Collider col = worldFlashlight.GetComponent<Collider>();
-        if (col != null) col.enabled = false;
-
-        Rigidbody rb = worldFlashlight.GetComponent<Rigidbody>();
-        if (rb != null) rb.isKinematic = true;
-
-        // Gắn mô hình đèn vào tay nhân vật
-        if (flashlightHolder != null)
+        if (worldFlashlight != null)
         {
-            worldFlashlight.transform.SetParent(flashlightHolder);
-            worldFlashlight.transform.localPosition = Vector3.zero;
-            worldFlashlight.transform.localRotation = Quaternion.identity;
-        }
-        else
-        {
-            Debug.LogWarning("Chưa gán Flashlight Holder trong Inspector.");
+            Collider col = worldFlashlight.GetComponent<Collider>();
+            if (col != null) col.enabled = false;
+
+            Rigidbody rb = worldFlashlight.GetComponent<Rigidbody>();
+            if (rb != null) rb.isKinematic = true;
+
+            if (flashlightHolder != null)
+            {
+                worldFlashlight.transform.SetParent(flashlightHolder);
+                worldFlashlight.transform.localPosition = Vector3.zero;
+                worldFlashlight.transform.localRotation = Quaternion.identity;
+            }
+            else
+            {
+                Debug.LogWarning("Chưa gán Flashlight Holder trong Inspector.");
+            }
         }
 
-        if (flashlightLight != null)
-            flashlightLight.enabled = false;
+        isTurnedOn = false;
+        ApplyLightState();
+        SyncHUD();
 
         Debug.Log("Đã nhặt đèn pin cầm trên tay!");
     }
 
-    void TurnOnLight()
+    public void ToggleLight()
     {
-        isTurnedOn = true;
+        if (!hasFlashlight)
+            return;
+
+        if (!isTurnedOn)
+        {
+            if (currentBatterySeconds <= 0.01f)
+            {
+                if (emptyBatterySound != null && audioSource != null)
+                    audioSource.PlayOneShot(emptyBatterySound, pickupVolume);
+                SyncHUD();
+                Debug.Log("Đèn pin đã hết pin, cần nhặt pin để dùng lại!");
+                return;
+            }
+
+            isTurnedOn = true;
+            if (toggleSound != null && audioSource != null)
+                audioSource.PlayOneShot(toggleSound, pickupVolume);
+            Debug.Log("Đã bật sáng đèn!");
+        }
+        else
+        {
+            isTurnedOn = false;
+            if (toggleSound != null && audioSource != null)
+                audioSource.PlayOneShot(toggleSound, pickupVolume);
+            Debug.Log("Đã tắt đèn!");
+        }
+
+        ApplyLightState();
+        SyncHUD();
+    }
+
+    public void AddBattery(float customRestoreSeconds = -1f)
+    {
+        if (!hasFlashlight)
+            hasFlashlight = true;
+
+        if (replaceWithFullBattery && customRestoreSeconds < 0f)
+        {
+            currentBatterySeconds = maxBatterySeconds;
+        }
+        else
+        {
+            float addAmount = customRestoreSeconds >= 0f ? customRestoreSeconds : batteryRestoreSeconds;
+            currentBatterySeconds = Mathf.Clamp(currentBatterySeconds + addAmount, 0f, maxBatterySeconds);
+        }
+
+        if (reloadBatterySound != null && audioSource != null)
+            audioSource.PlayOneShot(reloadBatterySound, pickupVolume);
+
+        SyncHUD();
+    }
+
+    private void ApplyLightState()
+    {
+        bool activeLight = hasFlashlight && isTurnedOn && currentBatterySeconds > 0.01f;
+
+        // Khi pin dưới 15%, ánh sáng yếu dần cho có cảm giác sắp hết pin
+        float batteryFactor = maxBatterySeconds > 0f
+            ? Mathf.Clamp01(currentBatterySeconds / (maxBatterySeconds * 0.15f))
+            : 1f;
+        float dimMultiplier = Mathf.Lerp(0.45f, 1f, batteryFactor);
 
         if (flashlightLight != null)
-            flashlightLight.enabled = true;
+        {
+            flashlightLight.enabled = activeLight;
+            flashlightLight.intensity = baseMainLightIntensity * dimMultiplier;
+        }
 
-        Debug.Log("Đã bật sáng đèn!");
+        if (ambientFillLight != null)
+        {
+            ambientFillLight.enabled = activeLight;
+            ambientFillLight.intensity = baseAmbientLightIntensity * ambientFillRatio * dimMultiplier;
+        }
+    }
+
+    private void SyncHUD()
+    {
+        int percentInt = Mathf.FloorToInt(CurrentBatteryPercent);
+
+        if (batteryPercentText != null)
+        {
+            batteryPercentText.gameObject.SetActive(hasFlashlight);
+            batteryPercentText.text = $"{percentInt}%";
+            batteryPercentText.color = percentInt <= 20 ? Color.red : Color.white;
+        }
+
+        if (PlayerStatusHUD.Instance != null)
+        {
+            PlayerStatusHUD.Instance.SetFlashlightAvailable(hasFlashlight, hudFlashlightIcon);
+            PlayerStatusHUD.Instance.UpdateBatteryUI(currentBatterySeconds, maxBatterySeconds, isTurnedOn);
+        }
     }
 }

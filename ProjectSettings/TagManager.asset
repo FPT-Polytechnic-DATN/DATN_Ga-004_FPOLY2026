@@ -5,6 +5,8 @@ TagManager:
   serializedVersion: 3
   tags:
   - Flashlight
+  - Enemy
+  - Battery
   layers:
   - Default
   - TransparentFX

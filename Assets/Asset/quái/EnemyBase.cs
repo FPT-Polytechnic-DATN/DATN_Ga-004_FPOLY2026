@@ -13,14 +13,14 @@ public class EnemyBase : MonoBehaviour
     public float eyeHeight = 1.5f;
 
     [Header("Cau hinh sat thuong")]
-    public int attackDamage = 20;
+    public int attackDamage = 10;
     public float attackCooldown = 2f;
     public float damageDistance = 2.5f;
 
     [Header("Thoi gian tan cong (du phong)")]
     [Tooltip("Bat neu animation Attack co Animation Event DealDamage / EndAttack")]
     public bool useAnimationEvents = true;
-    [Tooltip("Thoi diem gay sat thuong neu KHONG dung Animation Event")]
+    [Tooltip("Thoi diem gay sat thuong neu KHONG dung Animation Event hoac thieu event")]
     public float attackHitDelay = 0.5f;
     [Tooltip("Thoi gian toi da 1 don danh. Het thoi gian se tu ket thuc de quai khong bi ket")]
     public float attackMaxDuration = 1.5f;
@@ -71,13 +71,10 @@ public class EnemyBase : MonoBehaviour
     {
         agent = GetComponent<NavMeshAgent>();
 
-        // Tim Animator tren object hien tai hoac object con
         animator = GetComponent<Animator>();
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
 
-        // Neu Animator nam o object con, Animation Event se goi ham tren object con
-        // -> tu dong gan relay de chuyen tiep ve EnemyBase
         if (animator != null && animator.gameObject != gameObject &&
             animator.GetComponent<EnemyAnimationEventRelay>() == null)
         {
@@ -96,7 +93,6 @@ public class EnemyBase : MonoBehaviour
                 player = pObj.transform;
         }
 
-        // Ep ap dung cau hinh Patrol du currentState trong Inspector la gi
         currentState = State.Idle;
         ChangeState(State.Patrol);
     }
@@ -193,7 +189,6 @@ public class EnemyBase : MonoBehaviour
         }
     }
 
-    // Chay moi frame trong luc dang danh
     protected virtual void UpdateAttack()
     {
         StopAgent();
@@ -201,19 +196,17 @@ public class EnemyBase : MonoBehaviour
 
         float elapsed = Time.time - attackStartTime;
 
-        // Khong dung Animation Event (hoac khong co Animator): tu gay damage theo thoi gian
-        if ((!useAnimationEvents || animator == null) &&
+        if ((!useAnimationEvents || animator == null || elapsed >= attackHitDelay) &&
             !hasDealtDamage && elapsed >= attackHitDelay)
         {
             DealDamage();
         }
 
-        // Du phong: event EndAttack khong duoc goi (thieu event, animation bi ngat...)
         if (elapsed >= attackMaxDuration)
             FinishAttack();
     }
 
-    // GOI BANG ANIMATION EVENT
+    // GOI BANG ANIMATION EVENT (hoac tu goi du phong)
     public virtual void DealDamage()
     {
         if (!isAtking || isDead || hasDealtDamage)
@@ -221,15 +214,31 @@ public class EnemyBase : MonoBehaviour
 
         hasDealtDamage = true;
 
-        if (player == null || FlatDistanceToPlayer() > damageDistance)
+        if (player == null)
             return;
 
-        PlayerHealth health = player.GetComponentInParent<PlayerHealth>();
+        float dist = FlatDistanceToPlayer();
+        if (dist > damageDistance)
+        {
+            Debug.Log($"[EnemyBase] Quai danh hut vi khoang cach {dist:F2} > damageDistance ({damageDistance})");
+            return;
+        }
 
-        if (health != null)
-            health.TakeDamage(attackDamage);
+        PlayerVitality vitality = player.GetComponentInParent<PlayerVitality>();
+        if (vitality == null)
+            vitality = player.GetComponentInChildren<PlayerVitality>();
+        if (vitality == null)
+            vitality = FindFirstObjectByType<PlayerVitality>();
+
+        if (vitality != null)
+        {
+            vitality.TakeDamage(attackDamage);
+            Debug.Log($"[EnemyBase] Gay {attackDamage} sat thuong len PlayerVitality!");
+        }
         else
-            Debug.LogWarning("Player chua co PlayerHealth!", player);
+        {
+            Debug.LogWarning("[EnemyBase] Khong tim thay PlayerVitality tren Player!", player);
+        }
     }
 
     // GOI BANG ANIMATION EVENT KHI ANIMATION KET THUC
@@ -245,7 +254,7 @@ public class EnemyBase : MonoBehaviour
     {
         isAtking = false;
         hasDealtDamage = false;
-        nextDestinationTime = 0f; // cap nhat duong di ngay khi duoi tiep
+        nextDestinationTime = 0f;
     }
 
     // =========================
@@ -300,7 +309,6 @@ public class EnemyBase : MonoBehaviour
         if (agent.pathPending)
             return;
 
-        // Den noi, hoac duong di bi mat/khong hop le -> dung lai cho
         bool arrived = agent.remainingDistance <= arriveThreshold;
         bool pathLost = !agent.hasPath ||
                         agent.pathStatus == NavMeshPathStatus.PathInvalid;
@@ -322,7 +330,6 @@ public class EnemyBase : MonoBehaviour
 
         if (waypoints != null && waypoints.Length > 0)
         {
-            // Bo qua waypoint bi null
             Transform wp = null;
             for (int i = 0; i < waypoints.Length && wp == null; i++)
             {
@@ -350,7 +357,6 @@ public class EnemyBase : MonoBehaviour
     {
         for (int i = 0; i < 10; i++)
         {
-            // Lay diem tren mat phang ngang (insideUnitSphere hay roi xa mat dat)
             Vector2 circle = Random.insideUnitCircle * patrolRadius;
             Vector3 random = spawnPosition + new Vector3(circle.x, 0f, circle.y);
 
@@ -536,8 +542,6 @@ public class EnemyBase : MonoBehaviour
     }
 }
 
-// Gan tu dong len object con chua Animator.
-// Animation Event goi DealDamage / EndAttack tren object con -> chuyen tiep ve EnemyBase o cha.
 public class EnemyAnimationEventRelay : MonoBehaviour
 {
     private EnemyBase enemy;
