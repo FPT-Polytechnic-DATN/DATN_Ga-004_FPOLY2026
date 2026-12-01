@@ -1,10 +1,13 @@
-
 using UnityEngine;
 
 [RequireComponent(typeof(AudioSource))]
 public class DoorTriggerAction : MonoBehaviour
 {
     public Animator doorAnimator;
+
+    [Header("Colliders")]
+    public Collider doorCollider;    // kéo object "Door" vào
+    public Collider triggerCollider; // kéo object "Door_Trigger" vào
 
     [Header("Door Sound")]
     public AudioClip doorOpenSound;
@@ -19,31 +22,42 @@ public class DoorTriggerAction : MonoBehaviour
     {
         audioSource = GetComponent<AudioSource>();
         audioSource.playOnAwake = false;
+
+        // Nếu quên kéo trigger thì tự lấy collider trên object này
+        if (triggerCollider == null)
+            triggerCollider = GetComponent<Collider>();
+
+        // Đảm bảo trigger không chắn đường
+        if (triggerCollider != null)
+            triggerCollider.isTrigger = true;
     }
 
     void Update()
     {
-        if (playerInRange && !hasOpened &&
-            Input.GetKeyDown(KeyCode.E))
+        if (playerInRange && !hasOpened && Input.GetKeyDown(KeyCode.E))
         {
-            hasOpened = true;
-
-            if (doorAnimator != null)
-            {
-                doorAnimator.SetBool("isOpen", true);
-            }
-
-            if (doorOpenSound != null)
-            {
-                audioSource.PlayOneShot(
-                    doorOpenSound, doorSoundVolume);
-            }
-
-            Collider col = GetComponent<Collider>();
-
-            if (col != null)
-                col.enabled = false;
+            OpenDoor();
         }
+    }
+
+    void OpenDoor()
+    {
+        hasOpened = true;
+        playerInRange = false;
+
+        if (doorAnimator != null)
+            doorAnimator.SetBool("isOpen", true);
+
+        if (doorOpenSound != null)
+            audioSource.PlayOneShot(doorOpenSound, doorSoundVolume);
+
+        // Tắt collider cánh cửa để đi qua được
+        if (doorCollider != null)
+            doorCollider.enabled = false;
+
+        // Tắt trigger để không bấm E lại và không chắn đường
+        if (triggerCollider != null)
+            triggerCollider.enabled = false;
     }
 
     private void OnTriggerEnter(Collider other)
