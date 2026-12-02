@@ -83,13 +83,16 @@ public class PlayerVitality : MonoBehaviour
 
     public void Heal(float amount)
     {
-        if (isDead || amount <= 0f)
+        if (amount <= 0f)
             return;
 
-        currentHealth = Mathf.Clamp(currentHealth + amount, 0f, maxHealth);
-        UpdateVisuals(instant: false);
-    }
+        if (isDead && currentHealth <= 0f)
+            isDead = false;
 
+        currentHealth = Mathf.Clamp(currentHealth + amount, 0f, maxHealth);
+        displayedHealth = currentHealth;
+        UpdateVisuals(instant: true);
+    }
     private void UpdateVisuals(bool instant)
     {
         if (healthSlider != null)

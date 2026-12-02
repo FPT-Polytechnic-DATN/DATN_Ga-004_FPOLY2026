@@ -112,7 +112,7 @@ public class EnemyBase : MonoBehaviour
 
     protected virtual void CheckVisionAndStates()
     {
-        if (agent == null || !agent.enabled || !agent.isOnNavMesh)
+        if (isDead || agent == null || !agent.enabled || !agent.isOnNavMesh)
             return;
 
         if (isAtking)
@@ -191,6 +191,9 @@ public class EnemyBase : MonoBehaviour
 
     protected virtual void UpdateAttack()
     {
+        if (isDead)
+            return;
+
         StopAgent();
         LookAtPlayer();
 
@@ -209,7 +212,7 @@ public class EnemyBase : MonoBehaviour
     // GOI BANG ANIMATION EVENT (hoac tu goi du phong)
     public virtual void DealDamage()
     {
-        if (!isAtking || isDead || hasDealtDamage)
+        if (isDead || !isAtking || hasDealtDamage)
             return;
 
         hasDealtDamage = true;
@@ -244,7 +247,7 @@ public class EnemyBase : MonoBehaviour
     // GOI BANG ANIMATION EVENT KHI ANIMATION KET THUC
     public virtual void EndAttack()
     {
-        if (!isAtking)
+        if (isDead || !isAtking)
             return;
 
         FinishAttack();
@@ -268,6 +271,7 @@ public class EnemyBase : MonoBehaviour
 
         isDead = true;
         isAtking = false;
+        hasDealtDamage = true;
 
         StopAgent();
         if (agent != null)
@@ -275,6 +279,22 @@ public class EnemyBase : MonoBehaviour
 
         if (animator != null)
             animator.SetFloat(SpeedHash, 0f);
+
+        Collider[] cols = GetComponentsInChildren<Collider>(includeInactive: true);
+        foreach (Collider col in cols)
+        {
+            if (col != null)
+                col.enabled = false;
+        }
+
+        MonoBehaviour[] behaviours = GetComponentsInChildren<MonoBehaviour>(includeInactive: true);
+        foreach (MonoBehaviour mb in behaviours)
+        {
+            if (mb != null && mb != this && !(mb is EnemyAnimationEventRelay))
+                mb.enabled = false;
+        }
+
+        enabled = false;
     }
 
     // =========================
@@ -283,6 +303,9 @@ public class EnemyBase : MonoBehaviour
 
     protected virtual void PatrolLogic()
     {
+        if (isDead)
+            return;
+
         if (currentState != State.Patrol && currentState != State.Idle)
             ChangeState(State.Patrol);
 
@@ -377,7 +400,7 @@ public class EnemyBase : MonoBehaviour
 
     protected virtual void ChangeState(State newState)
     {
-        if (currentState == newState)
+        if (isDead || currentState == newState)
             return;
 
         State old = currentState;
@@ -423,7 +446,7 @@ public class EnemyBase : MonoBehaviour
 
     protected virtual bool CanSeePlayer()
     {
-        if (player == null)
+        if (isDead || player == null)
             return false;
 
         Vector3 toPlayer = player.position - transform.position;
@@ -483,7 +506,7 @@ public class EnemyBase : MonoBehaviour
 
     public virtual void LookAtPlayer()
     {
-        if (player == null)
+        if (isDead || player == null)
             return;
 
         Vector3 direction = player.position - transform.position;
@@ -510,7 +533,7 @@ public class EnemyBase : MonoBehaviour
         if (animator == null || agent == null)
             return;
 
-        float speed = (isAtking || !agent.enabled) ? 0f : agent.velocity.magnitude;
+        float speed = (isDead || isAtking || !agent.enabled) ? 0f : agent.velocity.magnitude;
         animator.SetFloat(SpeedHash, speed, 0.1f, Time.deltaTime);
     }
 
@@ -553,11 +576,11 @@ public class EnemyAnimationEventRelay : MonoBehaviour
 
     public void DealDamage()
     {
-        if (enemy != null) enemy.DealDamage();
+        if (enemy != null && !enemy.IsDead) enemy.DealDamage();
     }
 
     public void EndAttack()
     {
-        if (enemy != null) enemy.EndAttack();
+        if (enemy != null && !enemy.IsDead) enemy.EndAttack();
     }
 }
