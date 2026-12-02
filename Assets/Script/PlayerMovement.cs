@@ -4,6 +4,12 @@ using UnityEngine;
 [RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : MonoBehaviour
 {
+    [Header("Cursor Lock")]
+    public bool lockCursorOnStart = true;
+    public bool relockOnClick = true;
+    public KeyCode unlockCursorKey = KeyCode.Escape;
+    public bool isCursorUnlockedByUI = false;
+
     [Header("Movement")]
     public float walkSpeed = 3f;
     public float runSpeed = 6f;
@@ -61,6 +67,11 @@ public class PlayerMovement : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
 
+        if (lockCursorOnStart && !isCursorUnlockedByUI)
+        {
+            SetCursorLocked(true);
+        }
+
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
 
@@ -103,6 +114,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+        HandleCursorLock();
         CheckGround();
         MovePlayer();
         JumpPlayer();
@@ -119,10 +131,36 @@ public class PlayerMovement : MonoBehaviour
         }
 
         // Nhấn chuột trái để vung gậy hoặc bắn súng
-        if (Input.GetMouseButtonDown(0))
+        if (Input.GetMouseButtonDown(0) && Cursor.lockState == CursorLockMode.Locked)
         {
             TryPrimaryAction();
         }
+    }
+
+    private void HandleCursorLock()
+    {
+        if (isCursorUnlockedByUI)
+        {
+            if (Cursor.lockState != CursorLockMode.None)
+                SetCursorLocked(false);
+            return;
+        }
+
+        if (Input.GetKeyDown(unlockCursorKey))
+        {
+            SetCursorLocked(false);
+        }
+        else if (relockOnClick && Cursor.lockState != CursorLockMode.Locked &&
+                 (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
+        {
+            SetCursorLocked(true);
+        }
+    }
+
+    public void SetCursorLocked(bool locked)
+    {
+        Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !locked;
     }
 
     // Tìm súng bằng Collider
