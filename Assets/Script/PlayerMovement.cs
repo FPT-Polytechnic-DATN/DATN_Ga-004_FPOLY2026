@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
@@ -8,6 +9,11 @@ public class PlayerMovement : MonoBehaviour
     public float walkSpeed = 3f;
     public float runSpeed = 6f;
     public float rotationSpeed = 15f;
+    public float aimHoldTime = 0.5f; // giữ hướng nhìn theo camera sau khi bắn/đánh
+
+    [Header("Cầm súng")]
+    [Tooltip("Bật: khi đang cầm súng, nhân vật luôn quay mặt theo hướng camera (đi lùi, đi ngang vẫn nhìn về phía hồng tâm)")]
+    public bool faceCameraWhenArmed = true;
 
     [Header("Camera")]
     public Transform cameraTransform;
@@ -24,6 +30,9 @@ public class PlayerMovement : MonoBehaviour
     public string shootTrigger = "Shoot";
     public string attackTrigger = "Attack";
     public string pickerTrigger = "Picker";
+    [Tooltip("Tùy chọn: nếu Animator có 2 tham số Float này thì code sẽ gửi hướng di chuyển (-1..1) để làm blend tree đi lùi / đi ngang")]
+    public string moveXParam = "MoveX";
+    public string moveYParam = "MoveY";
 
     [Header("Pickup Animation")]
     [Range(0.5f, 3f)]
@@ -50,6 +59,8 @@ public class PlayerMovement : MonoBehaviour
     private bool isGrounded;
     private bool isRunning;
     private bool isPickingUp;
+    private float aimTimer;
+    private readonly HashSet<string> animatorParameters = new HashSet<string>();
 
     private GunPickup nearbyGun;
     private SimpleShoot equippedGun;
@@ -78,7 +89,9 @@ public class PlayerMovement : MonoBehaviour
         if (animator != null && animator.isHuman)
         {
             Transform rightHandBone = animator.GetBoneTransform(HumanBodyBones.RightHand);
-            if (rightHandBone != null)
+            // Nếu bạn đã tự đặt batHoldPoint trong tay thì giữ nguyên vị trí đã chỉnh
+            if (rightHandBone != null &&
+                (batHoldPoint == null || !batHoldPoint.IsChildOf(rightHandBone)))
             {
                 if (batHoldPoint == null)
                 {
@@ -94,8 +107,13 @@ public class PlayerMovement : MonoBehaviour
             }
         }
 
-        if (animator != null &&
-            HasAnimatorParameter("PickedSpeed"))
+        if (animator != null)
+        {
+            foreach (AnimatorControllerParameter parameter in animator.parameters)
+                animatorParameters.Add(parameter.name);
+        }
+
+        if (HasAnimatorParameter("PickedSpeed"))
         {
             animator.SetFloat("PickedSpeed", pickedSpeed);
         }
@@ -104,9 +122,8 @@ public class PlayerMovement : MonoBehaviour
     private void Update()
     {
         CheckGround();
-        MovePlayer();
         JumpPlayer();
-        ApplyGravity();
+        MovePlayer();
         UpdateAnimator();
 
         // Luôn kiểm tra súng ở gần Player
@@ -206,23 +223,6 @@ public class PlayerMovement : MonoBehaviour
             }
         }
 
-        if (closestBat == null)
-        {
-            BatWeapon[] allBats = FindObjectsByType<BatWeapon>(FindObjectsSortMode.None);
-            foreach (BatWeapon bat in allBats)
-            {
-                if (bat == null || bat.IsEquipped || !bat.CanPickup(transform))
-                    continue;
-
-                float distance = Vector3.Distance(transform.position, bat.transform.position);
-                if (distance < closestDistance)
-                {
-                    closestDistance = distance;
-                    closestBat = bat;
-                }
-            }
-        }
-
         return closestBat;
     }
 
@@ -267,48 +267,47 @@ public class PlayerMovement : MonoBehaviour
             camForward * vertical +
             camRight * horizontal;
 
+        Vector3 horizontalVelocity = Vector3.zero;
+        float animationSpeed = 0f;
+
         if (direction.magnitude >= 0.1f)
         {
             direction.Normalize();
+            isRunning = Input.GetKey(KeyCode.LeftShift);
+            animationSpeed = isRunning ? runSpeed : walkSpeed;
+            horizontalVelocity = direction * animationSpeed;
+        }
 
-            Quaternion targetRotation =
-                Quaternion.LookRotation(direction);
+        // Quay theo camera khi đang bắn/đánh, hoặc khi đang cầm súng (nếu bật faceCameraWhenArmed).
+        // Còn lại quay theo hướng đi.
+        aimTimer -= Time.deltaTime;
+        bool faceCamera = aimTimer > 0f || (faceCameraWhenArmed && equippedGun != null);
+        Vector3 facing = faceCamera ? camForward : direction;
 
+        if (facing.sqrMagnitude >= 0.01f)
+        {
             transform.rotation = Quaternion.Slerp(
                 transform.rotation,
-                targetRotation,
+                Quaternion.LookRotation(facing),
                 rotationSpeed * Time.deltaTime
             );
-
-            isRunning = Input.GetKey(KeyCode.LeftShift);
-
-            float currentSpeed =
-                isRunning ? runSpeed : walkSpeed;
-
-            controller.Move(
-                direction * currentSpeed * Time.deltaTime
-            );
-
-            if (animator != null)
-            {
-                animator.SetFloat(
-                    "Speed",
-                    currentSpeed,
-                    0.1f,
-                    Time.deltaTime
-                );
-            }
         }
-        else
+
+        velocity.y += gravity * Time.deltaTime;
+        controller.Move((horizontalVelocity + velocity) * Time.deltaTime);
+
+        if (animator != null)
         {
-            if (animator != null)
+            animator.SetFloat("Speed", animationSpeed, 0.1f, Time.deltaTime);
+
+            // Hướng di chuyển theo nhân vật (x = ngang, y = tiến/lùi), dùng cho blend tree nếu có
+            bool hasMoveX = HasAnimatorParameter(moveXParam);
+            bool hasMoveY = HasAnimatorParameter(moveYParam);
+            if (hasMoveX || hasMoveY)
             {
-                animator.SetFloat(
-                    "Speed",
-                    0f,
-                    0.1f,
-                    Time.deltaTime
-                );
+                Vector3 localMove = transform.InverseTransformDirection(horizontalVelocity) / Mathf.Max(runSpeed, 0.01f);
+                if (hasMoveX) animator.SetFloat(moveXParam, localMove.x, 0.1f, Time.deltaTime);
+                if (hasMoveY) animator.SetFloat(moveYParam, localMove.z, 0.1f, Time.deltaTime);
             }
         }
     }
@@ -321,12 +320,6 @@ public class PlayerMovement : MonoBehaviour
                 jumpHeight * -2f * gravity
             );
         }
-    }
-
-    private void ApplyGravity()
-    {
-        velocity.y += gravity * Time.deltaTime;
-        controller.Move(velocity * Time.deltaTime);
     }
 
     private void UpdateAnimator()
@@ -523,20 +516,24 @@ public class PlayerMovement : MonoBehaviour
 
         RotateTowardsCamera();
 
+        // Chỉ chạy animation khi súng thật sự bắn (hết thời gian hồi)
+        if (!equippedGun.TriggerFire())
+            return;
+
         if (animator != null)
         {
             animator.ResetTrigger(pickerTrigger);
             animator.ResetTrigger(attackTrigger);
             animator.SetTrigger(shootTrigger);
         }
-
-        equippedGun.TriggerFire();
     }
 
     private void RotateTowardsCamera()
     {
         if (cameraTransform == null)
             return;
+
+        aimTimer = aimHoldTime;
 
         Vector3 direction = cameraTransform.forward;
         direction.y = 0f;
@@ -566,17 +563,7 @@ public class PlayerMovement : MonoBehaviour
 
     private bool HasAnimatorParameter(string parameterName)
     {
-        if (animator == null)
-            return false;
-
-        foreach (AnimatorControllerParameter parameter
-            in animator.parameters)
-        {
-            if (parameter.name == parameterName)
-                return true;
-        }
-
-        return false;
+        return animatorParameters.Contains(parameterName);
     }
 
     private void OnDrawGizmosSelected()

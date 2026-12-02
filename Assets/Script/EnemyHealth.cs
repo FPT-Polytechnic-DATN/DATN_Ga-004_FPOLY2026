@@ -10,6 +10,10 @@ public class EnemyHealth : MonoBehaviour
     [SerializeField] private float currentHealth;
     [SerializeField] private float smoothSpeed = 12f;
 
+    [Header("Hitbox")]
+    [Tooltip("Quái không có collider nào thì tự thêm một Capsule Collider vừa người để đạn trúng được")]
+    [SerializeField] private bool autoAddHitCollider = true;
+
     [Header("UI & Anchor")]
     [SerializeField] private Transform headAnchor;
     [SerializeField] private Vector3 localOffset = new Vector3(0f, 2.1f, 0f);
@@ -22,7 +26,9 @@ public class EnemyHealth : MonoBehaviour
 
     [Header("Death Settings")]
     [SerializeField] private bool destroyOnDeath = false;
-    [SerializeField] private float deathAnimationDelay = 0.25f;
+    [SerializeField] private float deathAnimationDelay = 0.25f;   // chờ thanh máu cạn
+    [Tooltip("Thời gian xác quái còn nằm lại để animation Death chạy xong rồi mới ẩn/xóa")]
+    [SerializeField] private float corpseDuration = 3f;
     [SerializeField] private bool debugLogs = true;
 
     public float MaxHealth => maxHealth;
@@ -34,6 +40,7 @@ public class EnemyHealth : MonoBehaviour
     private Camera activeCamera;
     private bool hasDied;
     private Coroutine deathRoutine;
+    private EnemyBase enemyBase;
 
     private void Awake()
     {
@@ -45,6 +52,8 @@ public class EnemyHealth : MonoBehaviour
         ResolveUIReferences();
         ConfigureUIElements();
         ResolveCamera();
+        enemyBase = GetComponentInParent<EnemyBase>();
+        EnsureHitCollider();
         UpdateVisualsImmediate(visualRatio);
     }
 
@@ -57,6 +66,63 @@ public class EnemyHealth : MonoBehaviour
             visualRatio = targetRatio;
             UpdateVisualsImmediate(visualRatio);
         }
+    }
+
+    // Quái không có collider nào (kể cả CharacterController) thì đạn sẽ bay xuyên qua.
+    // Tự thêm một Capsule Collider theo kích thước thân quái. Bạn có thể tắt rồi tự thêm collider.
+    private void EnsureHitCollider()
+    {
+        if (!autoAddHitCollider)
+            return;
+
+        // Collider của thanh máu (nếu có) không tính
+        foreach (Collider col in GetComponentsInChildren<Collider>(true))
+        {
+            if (healthCanvas != null && col.transform.IsChildOf(healthCanvas.transform))
+                continue;
+            return; // đã có collider rồi
+        }
+
+        bool hasBounds = false;
+        Bounds bounds = new Bounds(transform.position, Vector3.zero);
+
+        foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+        {
+            if (healthCanvas != null && r.transform.IsChildOf(healthCanvas.transform))
+                continue;
+
+            if (!hasBounds)
+            {
+                bounds = r.bounds;
+                hasBounds = true;
+            }
+            else
+            {
+                bounds.Encapsulate(r.bounds);
+            }
+        }
+
+        CapsuleCollider capsule = gameObject.AddComponent<CapsuleCollider>();
+
+        if (hasBounds)
+        {
+            Vector3 scale = transform.lossyScale;
+            float sx = Mathf.Max(Mathf.Abs(scale.x), 0.0001f);
+            float sy = Mathf.Max(Mathf.Abs(scale.y), 0.0001f);
+
+            capsule.center = transform.InverseTransformPoint(bounds.center);
+            capsule.height = bounds.size.y / sy;
+            capsule.radius = Mathf.Min(bounds.size.x, bounds.size.z) * 0.5f / sx;
+        }
+        else
+        {
+            capsule.center = new Vector3(0f, 0.9f, 0f);
+            capsule.height = 1.8f;
+            capsule.radius = 0.35f;
+        }
+
+        if (debugLogs)
+            Debug.Log($"[EnemyHealth] {name} chưa có collider nên đã tự thêm Capsule Collider để đạn trúng được.");
     }
 
     private void LateUpdate()
@@ -182,7 +248,7 @@ public class EnemyHealth : MonoBehaviour
         activeCamera = Camera.main;
         if (activeCamera == null)
         {
-            activeCamera = FindFirstObjectByType<Camera>();
+            activeCamera = FindAnyObjectByType<Camera>();
         }
     }
 
@@ -221,6 +287,10 @@ public class EnemyHealth : MonoBehaviour
         if (currentHealth <= 0f)
         {
             StartDeathSequence();
+        }
+        else if (enemyBase != null)
+        {
+            enemyBase.OnHit(); // animation trúng đòn, quái quay sang đuổi người chơi
         }
     }
 
@@ -261,6 +331,11 @@ public class EnemyHealth : MonoBehaviour
             agent.enabled = false;
         }
 
+        if (enemyBase != null)
+        {
+            enemyBase.Die(); // chạy animation Death
+        }
+
         Collider[] cols = GetComponentsInChildren<Collider>(true);
         foreach (Collider col in cols)
         {
@@ -299,6 +374,12 @@ public class EnemyHealth : MonoBehaviour
         if (healthCanvas != null)
         {
             healthCanvas.gameObject.SetActive(false);
+        }
+
+        // Để xác quái nằm lại cho animation Death chạy hết
+        if (corpseDuration > 0f)
+        {
+            yield return new WaitForSeconds(corpseDuration);
         }
 
         if (destroyOnDeath)
