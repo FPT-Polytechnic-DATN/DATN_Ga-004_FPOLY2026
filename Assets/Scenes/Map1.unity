@@ -927,7 +927,7 @@ MonoBehaviour:
   bottomEyelid: {fileID: 1895257144}
   wakeUpBlur: {fileID: 1449053677}
   blinkCount: 2
-  blinkSpeed: 1.5
+  blinkSpeed: 1.8
   waitBetweenBlink: 2
   topMoveDistance: 600
   bottomMoveDistance: 600
@@ -17358,7 +17358,7 @@ MonoBehaviour:
   startFocalLength: 300
   endFocalLength: 1
   eyeOpenThreshold: 0.8
-  blurFadeDuration: 12
+  blurFadeDuration: 15
 --- !u!114 &1449053678
 MonoBehaviour:
   m_ObjectHideFlags: 0
