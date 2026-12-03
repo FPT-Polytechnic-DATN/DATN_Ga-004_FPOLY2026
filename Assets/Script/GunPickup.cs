@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 [RequireComponent(typeof(Collider))]
@@ -20,87 +19,42 @@ public class GunPickup : MonoBehaviour
 
     public bool IsPickedUp { get; private set; }
 
-    private Collider[] gunColliders;
-    private Collider pickupCollider;
-    private Rigidbody gunRigidbody;
     private SimpleShoot simpleShoot;
 
     private void Awake()
     {
-        // Lấy các component
-        gunColliders = GetComponentsInChildren<Collider>(true);
-        pickupCollider = GetComponent<Collider>();
-        gunRigidbody = GetComponent<Rigidbody>();
+        if (gunModel == null)
+            gunModel = transform.Find("M1911 Handgun_Model");
+        if (gunModel == null)
+            Debug.LogError("GunPickup: Không tìm thấy model súng!", this);
 
         simpleShoot = GetComponentInChildren<SimpleShoot>(true);
-
-        // Tự tìm model súng
-        if (gunModel == null)
-        {
-            gunModel = transform.Find("M1911 Handgun_Model");
-        }
-
-        if (gunModel == null)
-        {
-            Debug.LogError(
-                "GunPickup: Không tìm thấy M1911 Handgun_Model!"
-            );
-        }
-
-        // Cài đặt Rigidbody
-        if (gunRigidbody != null)
-        {
-            if (!gunRigidbody.isKinematic)
-            {
-                gunRigidbody.linearVelocity = Vector3.zero;
-                gunRigidbody.angularVelocity = Vector3.zero;
-            }
-
-            gunRigidbody.isKinematic = true;
-            gunRigidbody.useGravity = false;
-        }
-
-        // Collider gốc dùng để phát hiện người chơi
-        if (pickupCollider != null)
-        {
-            pickupCollider.isTrigger = true;
-        }
-
-        // Súng chưa được nhặt thì chưa thể bắn
-        if (simpleShoot != null)
-        {
-            simpleShoot.SetEquipped(false);
-        }
+        if (simpleShoot == null)
+            Debug.LogError("GunPickup: Không tìm thấy SimpleShoot!", this);
         else
-        {
-            Debug.LogError(
-                "GunPickup: Không tìm thấy SimpleShoot!"
-            );
-        }
+            simpleShoot.SetEquipped(false);
+
+        // Súng đứng yên trên đất, collider gốc dùng để phát hiện người chơi
+        Rigidbody body = GetComponent<Rigidbody>();
+        body.isKinematic = true;
+        body.useGravity = false;
+        GetComponent<Collider>().isTrigger = true;
     }
 
     private void OnTriggerStay(Collider other)
     {
         if (IsPickedUp) return;
 
-        PlayerMovement player =
-            other.GetComponentInParent<PlayerMovement>();
-
+        PlayerMovement player = other.GetComponentInParent<PlayerMovement>();
         if (player != null)
-        {
             player.SetNearbyGun(this);
-        }
     }
 
     private void OnTriggerExit(Collider other)
     {
-        PlayerMovement player =
-            other.GetComponentInParent<PlayerMovement>();
-
+        PlayerMovement player = other.GetComponentInParent<PlayerMovement>();
         if (player != null)
-        {
             player.RemoveNearbyGun(this);
-        }
     }
 
     public bool PickUp(Transform holdPoint)
@@ -109,88 +63,34 @@ public class GunPickup : MonoBehaviour
 
         if (holdPoint == null)
         {
-            Debug.LogError(
-                "GunPickup: Chưa gán GunHoldPoint!"
-            );
+            Debug.LogError("GunPickup: Chưa gán GunHoldPoint!", this);
             return false;
         }
-
-        if (gunModel == null)
+        if (gunModel == null || simpleShoot == null)
         {
-            gunModel = transform.Find("M1911 Handgun_Model");
-        }
-
-        if (gunModel == null)
-        {
-            Debug.LogError(
-                "GunPickup: Không tìm thấy model súng!"
-            );
-            return false;
-        }
-
-        if (simpleShoot == null)
-        {
-            simpleShoot =
-                GetComponentInChildren<SimpleShoot>(true);
-        }
-
-        if (simpleShoot == null)
-        {
-            Debug.LogError(
-                "GunPickup: Không tìm thấy SimpleShoot!"
-            );
+            Debug.LogError("GunPickup: Thiếu model súng hoặc SimpleShoot!", this);
             return false;
         }
 
         IsPickedUp = true;
 
-        // Dừng vật lý
-        if (gunRigidbody != null)
-        {
-            if (!gunRigidbody.isKinematic)
-            {
-                gunRigidbody.linearVelocity = Vector3.zero;
-                gunRigidbody.angularVelocity = Vector3.zero;
-            }
+        // Tắt collider thì OnTriggerExit có thể không được gọi, nên tự báo cho player
+        PlayerMovement player = holdPoint.GetComponentInParent<PlayerMovement>();
+        if (player != null)
+            player.RemoveNearbyGun(this);
 
-            gunRigidbody.isKinematic = true;
-            gunRigidbody.useGravity = false;
+        if (disableCollidersAfterPickup)
+        {
+            foreach (Collider col in GetComponentsInChildren<Collider>(true))
+                col.enabled = false;
         }
 
-        // Gắn object súng vào tay nhân vật
         transform.SetParent(holdPoint, false);
-
-        // Chỉnh vị trí và góc xoay
         transform.localPosition = handPositionOffset;
-        transform.localRotation =
-            Quaternion.Euler(handRotationOffset);
-
-        // Thu nhỏ trực tiếp model súng
+        transform.localRotation = Quaternion.Euler(handRotationOffset);
         gunModel.localScale = handScale;
 
-        Debug.Log(
-            "Đã nhặt súng! Model Scale: " +
-            gunModel.localScale
-        );
-
-        // Tắt tất cả Collider sau khi nhặt
-        if (disableCollidersAfterPickup &&
-            gunColliders != null)
-        {
-            foreach (Collider col in gunColliders)
-            {
-                if (col != null)
-                {
-                    col.enabled = false;
-                }
-            }
-        }
-
-        // Cho phép sử dụng súng
         simpleShoot.SetEquipped(true);
-
-        Debug.Log("Nhặt súng thành công!");
-
         return true;
     }
 

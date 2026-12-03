@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -24,6 +25,16 @@ public class EnemyBase : MonoBehaviour
     public float attackHitDelay = 0.5f;
     [Tooltip("Thoi gian toi da 1 don danh. Het thoi gian se tu ket thuc de quai khong bi ket")]
     public float attackMaxDuration = 1.5f;
+
+    [Header("Trung don & Chet (Animator)")]
+    [Tooltip("Ten Trigger trong Animator cho animation trung don (Hit1)")]
+    public string hitTrigger = "Hit";
+    [Tooltip("Ten Trigger trong Animator cho animation chet (Death)")]
+    public string deathTrigger = "Death";
+    [Tooltip("Quai dung lai bao lau khi bi trung dan")]
+    public float hitStunTime = 0.4f;
+    [Tooltip("Khoang cach toi thieu giua 2 lan chay animation trung don, de ban lien tuc khong khoa cung quai")]
+    public float hitReactCooldown = 0.8f;
 
     [Header("Di tuan")]
     public Transform[] waypoints;
@@ -57,10 +68,14 @@ public class EnemyBase : MonoBehaviour
     private float lastSeenTime = -999f;
     private float nextAttackTime;
     private float attackStartTime;
+    private float hitStunEnd;
+    private float nextHitReactTime;
 
     private bool hasDealtDamage;
 
     private Vector3 lastKnownPlayerPos;
+
+    private readonly HashSet<string> animatorParameters = new HashSet<string>();
 
     private static readonly int SpeedHash = Animator.StringToHash("Speed");
     private static readonly int AttackHash = Animator.StringToHash("Attack");
@@ -79,6 +94,16 @@ public class EnemyBase : MonoBehaviour
             animator.GetComponent<EnemyAnimationEventRelay>() == null)
         {
             animator.gameObject.AddComponent<EnemyAnimationEventRelay>();
+        }
+
+        // Chi dat tham so Animator nao thuc su ton tai, tranh canh bao trong Console
+        if (animator != null)
+        {
+            foreach (AnimatorControllerParameter p in animator.parameters)
+                animatorParameters.Add(p.name);
+
+            // Quai di chuyen bang NavMeshAgent, khong de animation tu dich chuyen nhan vat
+            animator.applyRootMotion = false;
         }
     }
 
@@ -114,6 +139,13 @@ public class EnemyBase : MonoBehaviour
     {
         if (isDead || agent == null || !agent.enabled || !agent.isOnNavMesh)
             return;
+
+        // Dang bi trung dan thi dung lai mot luc
+        if (Time.time < hitStunEnd)
+        {
+            StopAgent();
+            return;
+        }
 
         if (isAtking)
         {
@@ -182,7 +214,7 @@ public class EnemyBase : MonoBehaviour
         StopAgent();
         LookAtPlayer();
 
-        if (animator != null)
+        if (animator != null && HasAnimatorParameter("Attack"))
         {
             animator.ResetTrigger(AttackHash);
             animator.SetTrigger(AttackHash);
@@ -231,7 +263,7 @@ public class EnemyBase : MonoBehaviour
         if (vitality == null)
             vitality = player.GetComponentInChildren<PlayerVitality>();
         if (vitality == null)
-            vitality = FindFirstObjectByType<PlayerVitality>();
+            vitality = FindAnyObjectByType<PlayerVitality>();
 
         if (vitality != null)
         {
@@ -261,9 +293,42 @@ public class EnemyBase : MonoBehaviour
     }
 
     // =========================
-    // CHET
+    // TRUNG DON & CHET
     // =========================
 
+    // EnemyHealth goi ham nay moi khi quai bi trung dan ma chua chet
+    public virtual void OnHit()
+    {
+        if (isDead)
+            return;
+
+        // Bi ban thi quai biet vi tri nguoi choi va quay sang duoi theo
+        if (player != null)
+        {
+            lastSeenTime = Time.time;
+            lastKnownPlayerPos = player.position;
+        }
+
+        if (Time.time < nextHitReactTime)
+            return;
+
+        nextHitReactTime = Time.time + hitReactCooldown;
+
+        // Bi trung don thi bi ngat don danh dang thuc hien
+        if (isAtking)
+        {
+            FinishAttack();
+            if (animator != null && HasAnimatorParameter("Attack"))
+                animator.ResetTrigger(AttackHash);
+        }
+
+        hitStunEnd = Time.time + hitStunTime;
+        StopAgent();
+
+        SetTriggerIfExists(hitTrigger);
+    }
+
+    // EnemyHealth goi ham nay khi quai het mau
     public virtual void Die()
     {
         if (isDead)
@@ -278,6 +343,17 @@ public class EnemyBase : MonoBehaviour
             agent.enabled = false;
 
         if (animator != null)
+        {
+            if (HasAnimatorParameter("Attack"))
+                animator.ResetTrigger(AttackHash);
+            if (HasAnimatorParameter(hitTrigger))
+                animator.ResetTrigger(hitTrigger);
+
+            if (HasAnimatorParameter("Speed"))
+                animator.SetFloat(SpeedHash, 0f);
+
+            SetTriggerIfExists(deathTrigger);
+        }
             animator.SetFloat(SpeedHash, 0f);
 
         Collider[] cols = GetComponentsInChildren<Collider>(includeInactive: true);
@@ -530,11 +606,25 @@ public class EnemyBase : MonoBehaviour
 
     protected virtual void HandleAnimations()
     {
-        if (animator == null || agent == null)
+        if (animator == null || agent == null || !HasAnimatorParameter("Speed"))
             return;
 
         float speed = (isDead || isAtking || !agent.enabled) ? 0f : agent.velocity.magnitude;
         animator.SetFloat(SpeedHash, speed, 0.1f, Time.deltaTime);
+    }
+
+    protected bool HasAnimatorParameter(string parameterName)
+    {
+        return !string.IsNullOrEmpty(parameterName) && animatorParameters.Contains(parameterName);
+    }
+
+    protected void SetTriggerIfExists(string triggerName)
+    {
+        if (animator != null && HasAnimatorParameter(triggerName))
+        {
+            animator.ResetTrigger(triggerName);
+            animator.SetTrigger(triggerName);
+        }
     }
 
     // =========================
