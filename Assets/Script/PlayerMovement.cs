@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 [RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : MonoBehaviour
@@ -24,6 +25,18 @@ public class PlayerMovement : MonoBehaviour
     public Transform groundCheck;
     public float groundDistance = 0.2f;
     public LayerMask groundLayer;
+
+    [Header("Health & Healing")]
+    public float maxHealth = 100f;
+    public float currentHealth = 100f;
+    public float healthPickupRadius = 2.5f;
+    public LayerMask healthLayer = ~0;
+    public string healthItemId = "binh_mau";
+    public string healthItemName = "Bình máu";
+    public Sprite healthSlotIcon;
+    [Tooltip("Tùy chọn: kéo Slider hoặc Image Fill thanh máu HUD vào đây nếu không dùng PlayerVitality.")]
+    public Slider healthSlider;
+    public Image healthFillImage;
 
     [Header("Animation")]
     public Animator animator;
@@ -54,6 +67,7 @@ public class PlayerMovement : MonoBehaviour
     public bool triggerPickupAnimationForBat = true;
 
     private CharacterController controller;
+    private PlayerVitality vitality;
     private Vector3 velocity;
 
     private bool isGrounded;
@@ -68,15 +82,25 @@ public class PlayerMovement : MonoBehaviour
 
     public bool HasEquippedBat => equippedBat != null && equippedBat.IsEquipped;
 
-    private void Start()
+    private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        vitality = GetComponent<PlayerVitality>();
+        if (vitality == null)
+            vitality = GetComponentInChildren<PlayerVitality>();
+    }
 
+    private void Start()
+    {
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
 
         if (cameraTransform == null && Camera.main != null)
             cameraTransform = Camera.main.transform;
+
+        SyncHealthFromVitalityIfPresent();
+        currentHealth = Mathf.Clamp(currentHealth, 0f, maxHealth);
+        UpdateFallbackHealthUI();
 
         if (batHoldPoint == null)
         {
@@ -85,7 +109,6 @@ public class PlayerMovement : MonoBehaviour
                 batHoldPoint = FindChildRecursive(transform, "BatHoldPoint");
         }
 
-        // Tự động gắn batHoldPoint vào đúng xương bàn tay phải của Humanoid Animator (clip Mixamo)
         if (animator != null && animator.isHuman)
         {
             Transform rightHandBone = animator.GetBoneTransform(HumanBodyBones.RightHand);
@@ -117,6 +140,7 @@ public class PlayerMovement : MonoBehaviour
         {
             animator.SetFloat("PickedSpeed", pickedSpeed);
         }
+        SetPickedSpeedSafe(pickedSpeed);
     }
 
     private void Update()
@@ -126,10 +150,10 @@ public class PlayerMovement : MonoBehaviour
         MovePlayer();
         UpdateAnimator();
 
-        // Luôn kiểm tra súng ở gần Player
+        SyncHealthFromVitalityIfPresent();
         FindNearbyGun();
 
-        // Nhấn E để nhặt súng hoặc gậy
+        // Nhấn E để nhặt vật phẩm (bình máu, súng, gậy)
         if (Input.GetKeyDown(KeyCode.E))
         {
             TryPickupItem();
@@ -142,7 +166,132 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-    // Tìm súng bằng Collider
+    private void SyncHealthFromVitalityIfPresent()
+    {
+        if (vitality != null)
+        {
+            maxHealth = vitality.maxHealth;
+            currentHealth = vitality.CurrentHealth;
+        }
+    }
+
+    public void HealToMax()
+    {
+        if (vitality == null)
+        {
+            vitality = GetComponent<PlayerVitality>();
+            if (vitality == null)
+                vitality = GetComponentInChildren<PlayerVitality>();
+        }
+
+        if (vitality != null)
+        {
+            float missingHealth = Mathf.Max(0f, vitality.maxHealth - vitality.CurrentHealth);
+            if (missingHealth > 0f)
+            {
+                vitality.Heal(missingHealth);
+            }
+            maxHealth = vitality.maxHealth;
+            currentHealth = vitality.CurrentHealth;
+        }
+        else
+        {
+            currentHealth = maxHealth;
+            UpdateFallbackHealthUI();
+        }
+
+        Debug.Log($"[PlayerMovement] Đã hồi đầy máu: {currentHealth}/{maxHealth}");
+    }
+
+    public void TakeDamage(float amount)
+    {
+        float dmg = Mathf.Max(0f, amount);
+        if (dmg <= 0f)
+            return;
+
+        if (vitality != null)
+        {
+            vitality.TakeDamage(dmg);
+            currentHealth = vitality.CurrentHealth;
+        }
+        else
+        {
+            currentHealth = Mathf.Clamp(currentHealth - dmg, 0f, maxHealth);
+            UpdateFallbackHealthUI();
+        }
+    }
+
+    private void UpdateFallbackHealthUI()
+    {
+        // Khi có PlayerVitality, PlayerVitality tự cập nhật healthSlider và healthFillImage
+        if (vitality != null)
+            return;
+
+        float ratio = maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 0f;
+
+        if (healthSlider != null)
+        {
+            healthSlider.maxValue = maxHealth;
+            healthSlider.value = currentHealth;
+        }
+
+        if (healthFillImage != null)
+        {
+            healthFillImage.fillAmount = ratio;
+        }
+    }
+
+    private GameObject FindNearbyHealthItem()
+    {
+        Vector3 checkPosition = pickupCheck != null
+            ? pickupCheck.position
+            : transform.position + Vector3.up;
+
+        Collider[] hits = Physics.OverlapSphere(
+            checkPosition,
+            Mathf.Max(pickupRadius, healthPickupRadius),
+            healthLayer,
+            QueryTriggerInteraction.Collide
+        );
+
+        GameObject closestHealth = null;
+        float closestDistance = float.MaxValue;
+
+        foreach (Collider hit in hits)
+        {
+            if (hit == null)
+                continue;
+
+            GameObject matchedTarget = GetMatchedHealthTarget(hit.gameObject);
+            if (matchedTarget == null)
+                continue;
+
+            Vector3 targetPoint = GetSafeClosestPoint(hit, checkPosition);
+            float distance = Vector3.Distance(checkPosition, targetPoint);
+
+            if (distance < closestDistance)
+            {
+                closestDistance = distance;
+                closestHealth = matchedTarget;
+            }
+        }
+
+        return closestHealth;
+    }
+
+    private GameObject GetMatchedHealthTarget(GameObject obj)
+    {
+        Transform current = obj.transform;
+        while (current != null)
+        {
+            string lowerName = current.name.ToLower();
+            if (lowerName == "mau" || lowerName.Contains("health") || lowerName.Contains("medkit") || lowerName.Contains("potion"))
+                return current.gameObject;
+            current = current.parent;
+        }
+        return null;
+    }
+
     private void FindNearbyGun()
     {
         if (isPickingUp || equippedGun != null || equippedBat != null)
@@ -172,7 +321,7 @@ public class PlayerMovement : MonoBehaviour
             if (gun == null || gun.IsPickedUp)
                 continue;
 
-            Vector3 closestPoint = hit.ClosestPoint(checkPosition);
+            Vector3 closestPoint = GetSafeClosestPoint(hit, checkPosition);
             float distance = Vector3.Distance(
                 checkPosition,
                 closestPoint
@@ -213,7 +362,7 @@ public class PlayerMovement : MonoBehaviour
             if (bat == null || bat.IsEquipped || !bat.CanPickup(transform))
                 continue;
 
-            Vector3 closestPoint = hit.ClosestPoint(checkPosition);
+            Vector3 closestPoint = GetSafeClosestPoint(hit, checkPosition);
             float distance = Vector3.Distance(checkPosition, closestPoint);
 
             if (distance < closestDistance)
@@ -224,6 +373,20 @@ public class PlayerMovement : MonoBehaviour
         }
 
         return closestBat;
+    }
+
+    private Vector3 GetSafeClosestPoint(Collider col, Vector3 point)
+    {
+        if (col == null)
+            return point;
+
+        if (col is BoxCollider || col is SphereCollider || col is CapsuleCollider)
+            return col.ClosestPoint(point);
+
+        if (col is MeshCollider meshCol && meshCol.convex)
+            return meshCol.ClosestPoint(point);
+
+        return col.bounds.ClosestPoint(point);
     }
 
     private void CheckGround()
@@ -328,14 +491,17 @@ public class PlayerMovement : MonoBehaviour
             return;
 
         animator.SetBool("IsGrounded", isGrounded);
+        SetPickedSpeedSafe(pickedSpeed);
+    }
 
-        if (HasAnimatorParameter("PickedSpeed"))
+    private void SetPickedSpeedSafe(float value)
+    {
+        if (animator != null && HasAnimatorParameter("PickedSpeed"))
         {
-            animator.SetFloat("PickedSpeed", pickedSpeed);
+            animator.SetFloat("PickedSpeed", value);
         }
     }
 
-    // Giữ lại để tương thích với GunPickup
     public void SetNearbyGun(GunPickup gun)
     {
         if (gun != null && !gun.IsPickedUp)
@@ -350,7 +516,39 @@ public class PlayerMovement : MonoBehaviour
 
     private void TryPickupItem()
     {
-        if (isPickingUp || equippedGun != null || equippedBat != null)
+        if (isPickingUp)
+            return;
+
+        // Ưu tiên nhặt bình máu đưa vào Hotbar (slot 1 -> 5)
+        GameObject nearbyHealth = FindNearbyHealthItem();
+        if (nearbyHealth != null)
+        {
+            if (HotbarManager.Instance != null)
+            {
+                bool added = HotbarManager.Instance.TryAddItem(
+                    healthItemId,
+                    healthItemName,
+                    ItemType.HealthPotion,
+                    healthSlotIcon,
+                    1
+                );
+
+                if (added)
+                {
+                    string pickedName = nearbyHealth.name;
+                    nearbyHealth.SetActive(false);
+                    Destroy(nearbyHealth);
+                    Debug.Log($"[PlayerMovement] Đã đưa {pickedName} vào slot!");
+                }
+                else
+                {
+                    Debug.Log("[PlayerMovement] Hotbar đã đầy 5 slot!");
+                }
+            }
+            return;
+        }
+
+        if (equippedGun != null || equippedBat != null)
             return;
 
         FindNearbyGun();
@@ -367,10 +565,9 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        Debug.Log("Không có súng hoặc gậy trong phạm vi nhặt!");
+        Debug.Log("Không có vật phẩm nào trong phạm vi nhặt!");
     }
 
-    // Nhấn E nhặt súng
     private void TryPickupGun()
     {
         if (isPickingUp || equippedGun != null || equippedBat != null)
@@ -398,7 +595,7 @@ public class PlayerMovement : MonoBehaviour
         {
             animator.ResetTrigger(shootTrigger);
             animator.ResetTrigger(attackTrigger);
-            animator.SetFloat("PickedSpeed", pickedSpeed);
+            SetPickedSpeedSafe(pickedSpeed);
             animator.SetTrigger(pickerTrigger);
         }
 
@@ -448,7 +645,7 @@ public class PlayerMovement : MonoBehaviour
         {
             animator.ResetTrigger(shootTrigger);
             animator.ResetTrigger(attackTrigger);
-            animator.SetFloat("PickedSpeed", pickedSpeed);
+            SetPickedSpeedSafe(pickedSpeed);
             animator.SetTrigger(pickerTrigger);
         }
 
@@ -508,7 +705,6 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-    // Bắn súng
     private void TryShoot()
     {
         if (equippedGun == null || isPickingUp)

@@ -11,10 +11,13 @@ public class PlayerFlashlight : MonoBehaviour
     public KeyCode alternatePickupKey = KeyCode.E;
     public KeyCode turnOnKey = KeyCode.F;
 
-    [Header("Battery Pickup Settings")]
+    [Header("Battery Pickup & Hotbar Settings")]
     public bool allowBatteryPickup = true;
     [Tooltip("Để trống nếu chưa tạo Tag trong Tag Manager, hoặc nhập đúng Tag đã tạo (ví dụ Battery).")]
     public string batteryTag = "";
+    public string batteryItemId = "pin_aa";
+    public string batteryItemName = "Pin";
+    public Sprite batterySlotIcon;
     public float batteryRestoreSeconds = 30f;
 
     [Header("Battery Settings")]
@@ -22,7 +25,7 @@ public class PlayerFlashlight : MonoBehaviour
     public float currentBatterySeconds = 60f;
     [Tooltip("Tốc độ tụt pin mỗi giây. Đặt 0.3 - 0.5 để tụt chậm và mượt.")]
     public float drainRatePerSecond = 0.4f;
-    [Tooltip("True = thay pin mới (đầy 100%). False = cộng thêm lượng pin theo batteryRestoreSeconds.")]
+    [Tooltip("True = bấm slot dùng pin sẽ sạc đầy 100%. False = cộng thêm lượng pin theo batteryRestoreSeconds.")]
     public bool replaceWithFullBattery = true;
 
     [Header("References & UI")]
@@ -140,6 +143,7 @@ public class PlayerFlashlight : MonoBehaviour
         }
     }
 
+    // Nhặt pin đưa vào Hotbar (không sạc pin ngay khi nhặt)
     private void TryPickupNearbyBattery()
     {
         Collider[] hits = Physics.OverlapSphere(transform.position, pickupRange, ~0, QueryTriggerInteraction.Collide);
@@ -165,12 +169,39 @@ public class PlayerFlashlight : MonoBehaviour
 
         if (nearestBattery != null)
         {
+            if (HotbarManager.Instance != null)
+            {
+                bool added = HotbarManager.Instance.TryAddItem(
+                    batteryItemId,
+                    batteryItemName,
+                    ItemType.Battery,
+                    batterySlotIcon,
+                    1
+                );
+
+                if (!added)
+                {
+                    Debug.Log("Hotbar đã đầy, không thể nhặt thêm pin!");
+                    return;
+                }
+            }
+
             pickedUpBatteries.Add(nearestBattery);
-            AddBattery(batteryRestoreSeconds);
+
+            if (pickupSound != null && audioSource != null)
+                audioSource.PlayOneShot(pickupSound, pickupVolume);
+
             nearestBattery.SetActive(false);
             Destroy(nearestBattery);
-            Debug.Log($"Đã nhặt pin: {nearestBattery.name}");
+            Debug.Log($"Đã cất pin vào slot: {nearestBattery.name}");
         }
+    }
+
+    // Gọi hàm này khi người chơi bấm phím slot (1-5) chứa pin trên Hotbar
+    public void UseBatteryFromSlot()
+    {
+        AddBattery(replaceWithFullBattery ? -1f : batteryRestoreSeconds);
+        Debug.Log("Đã lắp pin từ slot, pin đèn pin đã được sạc!");
     }
 
     private bool IsBatteryObject(GameObject obj)
@@ -245,7 +276,7 @@ public class PlayerFlashlight : MonoBehaviour
                 if (emptyBatterySound != null && audioSource != null)
                     audioSource.PlayOneShot(emptyBatterySound, pickupVolume);
                 SyncHUD();
-                Debug.Log("Đèn pin đã hết pin, cần nhặt pin để dùng lại!");
+                Debug.Log("Đèn pin đã hết pin, cần dùng pin trong slot để sạc lại!");
                 return;
             }
 
@@ -284,6 +315,7 @@ public class PlayerFlashlight : MonoBehaviour
         if (reloadBatterySound != null && audioSource != null)
             audioSource.PlayOneShot(reloadBatterySound, pickupVolume);
 
+        ApplyLightState();
         SyncHUD();
     }
 
@@ -291,7 +323,6 @@ public class PlayerFlashlight : MonoBehaviour
     {
         bool activeLight = hasFlashlight && isTurnedOn && currentBatterySeconds > 0.01f;
 
-        // Khi pin dưới 15%, ánh sáng yếu dần cho có cảm giác sắp hết pin
         float batteryFactor = maxBatterySeconds > 0f
             ? Mathf.Clamp01(currentBatterySeconds / (maxBatterySeconds * 0.15f))
             : 1f;
