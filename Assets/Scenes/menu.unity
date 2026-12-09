@@ -274,8 +274,8 @@ MonoBehaviour:
   hoverScale: 1.12
   transitionSpeed: 12
   hoverColor: {r: 1, g: 1, b: 1, a: 1}
-  hoverSound: {fileID: 8300000, guid: 81a54f7474f052a4da828e223f9a8c28, type: 3}
-  hoverVolume: 1
+  hoverSound: {fileID: 8300000, guid: 693c1de06fdb36744bbd43c47dc7bf1a, type: 3}
+  hoverVolume: 0.8
 --- !u!114 &122557478
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -686,8 +686,8 @@ MonoBehaviour:
   hoverScale: 1.12
   transitionSpeed: 12
   hoverColor: {r: 1, g: 1, b: 1, a: 1}
-  hoverSound: {fileID: 8300000, guid: 81a54f7474f052a4da828e223f9a8c28, type: 3}
-  hoverVolume: 1
+  hoverSound: {fileID: 8300000, guid: 693c1de06fdb36744bbd43c47dc7bf1a, type: 3}
+  hoverVolume: 0.8
 --- !u!114 &576314698
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1105,8 +1105,8 @@ MonoBehaviour:
   hoverScale: 1.12
   transitionSpeed: 12
   hoverColor: {r: 1, g: 1, b: 1, a: 1}
-  hoverSound: {fileID: 8300000, guid: 81a54f7474f052a4da828e223f9a8c28, type: 3}
-  hoverVolume: 1
+  hoverSound: {fileID: 8300000, guid: 693c1de06fdb36744bbd43c47dc7bf1a, type: 3}
+  hoverVolume: 0.8
 --- !u!114 &1479969495
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1456,7 +1456,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 91554afa5125b474fad288e5a8de4dab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainStoryTransition
-  sceneToLoad: Map1
+  sceneToLoad: Map1_FIXED
   fadeImage: {fileID: 2136340258}
   fadeDuration: 4.5
   clickSound: {fileID: 8300000, guid: 7846a2ed283eb454db7cb3406f926083, type: 3}
@@ -1615,8 +1615,8 @@ MonoBehaviour:
   hoverScale: 1.12
   transitionSpeed: 12
   hoverColor: {r: 1, g: 1, b: 1, a: 1}
-  hoverSound: {fileID: 8300000, guid: 81a54f7474f052a4da828e223f9a8c28, type: 3}
-  hoverVolume: 1
+  hoverSound: {fileID: 8300000, guid: 693c1de06fdb36744bbd43c47dc7bf1a, type: 3}
+  hoverVolume: 0.8
 --- !u!114 &1995281036
 MonoBehaviour:
   m_ObjectHideFlags: 0
