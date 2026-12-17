@@ -1,3 +1,4 @@
+
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -23,7 +24,6 @@ public class SettingsMenu : MonoBehaviour
     [SerializeField] private Row vSyncRow;
     [SerializeField] private Row windowModeRow;
     [SerializeField] private Row refreshRateRow;
-    [SerializeField] private Row graphicRow;
 
     private readonly FullScreenMode[] modes =
     {
@@ -31,13 +31,26 @@ public class SettingsMenu : MonoBehaviour
         FullScreenMode.FullScreenWindow,
         FullScreenMode.Windowed
     };
-    private readonly string[] modeNames = { "Fullscreen", "Borderless", "Windowed" };
 
-    private readonly List<Vector2Int> resolutions = new List<Vector2Int>();
-    private readonly List<RefreshRate> refreshRates = new List<RefreshRate>();
+    private readonly string[] modeNames =
+    {
+        "Fullscreen",
+        "Borderless",
+        "Windowed"
+    };
+
+    private readonly List<Vector2Int> resolutions =
+        new List<Vector2Int>();
+
+    private readonly List<RefreshRate> refreshRates =
+        new List<RefreshRate>();
 
     private AudioSource audioSource;
-    private int resolutionIndex, modeIndex, refreshIndex, qualityIndex;
+
+    private int resolutionIndex;
+    private int modeIndex;
+    private int refreshIndex;
+
     private bool vSync;
 
     private void Awake()
@@ -51,35 +64,52 @@ public class SettingsMenu : MonoBehaviour
         Bind(vSyncRow, ChangeVSync);
         Bind(windowModeRow, ChangeWindowMode);
         Bind(refreshRateRow, ChangeRefreshRate);
-        Bind(graphicRow, ChangeGraphic);
 
-        ApplyQuality();
+        ApplyVSync();
         ApplyScreen();
+
         UpdateTexts();
     }
 
     private void Bind(Row row, Action<int> change)
     {
-        row.left.onClick.AddListener(() => OnArrowClick(change, -1));
-        row.right.onClick.AddListener(() => OnArrowClick(change, 1));
+        row.left.onClick.AddListener(
+            () => OnArrowClick(change, -1)
+        );
+
+        row.right.onClick.AddListener(
+            () => OnArrowClick(change, 1)
+        );
     }
 
     private void OnArrowClick(Action<int> change, int direction)
     {
-        if (clickSound != null) audioSource.PlayOneShot(clickSound);
+        if (clickSound != null)
+            audioSource.PlayOneShot(clickSound);
 
         change(direction);
+
         SaveSettings();
         UpdateTexts();
     }
 
-    // Chạy vòng: qua cuối danh sách thì quay lại đầu
-    private static int Wrap(int index, int count) => (index + count) % count;
+    private static int Wrap(int index, int count)
+    {
+        return (index + directionSafe(count) + count) % count;
+    }
+
+    private static int directionSafe(int count)
+    {
+        return count > 0 ? 0 : 0;
+    }
 
     private void ChangeResolution(int direction)
     {
         int hz = Hz(refreshRates[refreshIndex]);
-        resolutionIndex = Wrap(resolutionIndex + direction, resolutions.Count);
+
+        resolutionIndex = (resolutionIndex + direction
+            + resolutions.Count) % resolutions.Count;
+
         BuildRefreshRates(hz);
         ApplyScreen();
     }
@@ -87,83 +117,119 @@ public class SettingsMenu : MonoBehaviour
     private void ChangeVSync(int direction)
     {
         vSync = !vSync;
-        ApplyQuality();
+        ApplyVSync();
     }
 
     private void ChangeWindowMode(int direction)
     {
-        modeIndex = Wrap(modeIndex + direction, modes.Length);
+        modeIndex = (modeIndex + direction
+            + modes.Length) % modes.Length;
+
         ApplyScreen();
     }
 
     private void ChangeRefreshRate(int direction)
     {
-        refreshIndex = Wrap(refreshIndex + direction, refreshRates.Count);
+        refreshIndex = (refreshIndex + direction
+            + refreshRates.Count) % refreshRates.Count;
+
         ApplyScreen();
     }
 
-    private void ChangeGraphic(int direction)
+    private void ApplyVSync()
     {
-        qualityIndex = Wrap(qualityIndex + direction, QualitySettings.names.Length);
-        ApplyQuality();
-    }
-
-    private void ApplyQuality()
-    {
-        QualitySettings.SetQualityLevel(qualityIndex, true);
-        // Phải đặt sau SetQualityLevel vì mỗi mức đồ họa có V-Sync riêng
         QualitySettings.vSyncCount = vSync ? 1 : 0;
     }
 
     private void ApplyScreen()
     {
         Vector2Int size = resolutions[resolutionIndex];
-        Screen.SetResolution(size.x, size.y, modes[modeIndex], refreshRates[refreshIndex]);
+
+        Screen.SetResolution(
+            size.x,
+            size.y,
+            modes[modeIndex],
+            refreshRates[refreshIndex]
+        );
     }
 
     private void UpdateTexts()
     {
         Vector2Int size = resolutions[resolutionIndex];
-        resolutionRow.valueText.text = $"{size.x} x {size.y}";
-        vSyncRow.valueText.text = vSync ? "On" : "Off";
-        windowModeRow.valueText.text = modeNames[modeIndex];
-        refreshRateRow.valueText.text = $"{Hz(refreshRates[refreshIndex])} Hz";
-        graphicRow.valueText.text = QualitySettings.names[qualityIndex];
+
+        resolutionRow.valueText.text =
+            $"{size.x} x {size.y}";
+
+        vSyncRow.valueText.text =
+            vSync ? "On" : "Off";
+
+        windowModeRow.valueText.text =
+            modeNames[modeIndex];
+
+        refreshRateRow.valueText.text =
+            $"{Hz(refreshRates[refreshIndex])} Hz";
     }
 
-    private static int Hz(RefreshRate rate) => Mathf.RoundToInt((float)rate.value);
+    private static int Hz(RefreshRate rate)
+    {
+        return Mathf.RoundToInt((float)rate.value);
+    }
 
     private void BuildResolutions()
     {
         resolutions.Clear();
+
         foreach (Resolution r in Screen.resolutions)
         {
-            var size = new Vector2Int(r.width, r.height);
-            if (!resolutions.Contains(size)) resolutions.Add(size);
+            Vector2Int size =
+                new Vector2Int(r.width, r.height);
+
+            if (!resolutions.Contains(size))
+                resolutions.Add(size);
         }
-        if (resolutions.Count == 0) resolutions.Add(new Vector2Int(Screen.width, Screen.height));
+
+        if (resolutions.Count == 0)
+        {
+            resolutions.Add(
+                new Vector2Int(Screen.width, Screen.height)
+            );
+        }
     }
 
-    // Lấy các tần số quét của độ phân giải đang chọn, ưu tiên mức gần preferredHz nhất
     private void BuildRefreshRates(int preferredHz)
     {
         refreshRates.Clear();
+
         Vector2Int size = resolutions[resolutionIndex];
 
         foreach (Resolution r in Screen.resolutions)
         {
-            if (r.width != size.x || r.height != size.y) continue;
-            if (!refreshRates.Exists(x => Hz(x) == Hz(r.refreshRateRatio)))
+            if (r.width != size.x || r.height != size.y)
+                continue;
+
+            if (!refreshRates.Exists(
+                x => Hz(x) == Hz(r.refreshRateRatio)))
+            {
                 refreshRates.Add(r.refreshRateRatio);
+            }
         }
-        if (refreshRates.Count == 0) refreshRates.Add(Screen.currentResolution.refreshRateRatio);
+
+        if (refreshRates.Count == 0)
+        {
+            refreshRates.Add(
+                Screen.currentResolution.refreshRateRatio
+            );
+        }
 
         refreshIndex = 0;
+
         for (int i = 1; i < refreshRates.Count; i++)
         {
             if (Mathf.Abs(Hz(refreshRates[i]) - preferredHz) <
                 Mathf.Abs(Hz(refreshRates[refreshIndex]) - preferredHz))
+            {
                 refreshIndex = i;
+            }
         }
     }
 
@@ -171,32 +237,64 @@ public class SettingsMenu : MonoBehaviour
     {
         BuildResolutions();
 
-        var saved = new Vector2Int(
+        Vector2Int saved = new Vector2Int(
             PlayerPrefs.GetInt("width", Screen.width),
-            PlayerPrefs.GetInt("height", Screen.height));
+            PlayerPrefs.GetInt("height", Screen.height)
+        );
+
         resolutionIndex = resolutions.IndexOf(saved);
-        if (resolutionIndex < 0) resolutionIndex = resolutions.Count - 1;
 
-        BuildRefreshRates(PlayerPrefs.GetInt("hz", Hz(Screen.currentResolution.refreshRateRatio)));
+        if (resolutionIndex < 0)
+            resolutionIndex = resolutions.Count - 1;
 
-        int currentMode = Mathf.Max(0, Array.IndexOf(modes, Screen.fullScreenMode));
-        modeIndex = Mathf.Clamp(PlayerPrefs.GetInt("windowMode", currentMode), 0, modes.Length - 1);
+        BuildRefreshRates(
+            PlayerPrefs.GetInt(
+                "hz",
+                Hz(Screen.currentResolution.refreshRateRatio)
+            )
+        );
 
-        vSync = PlayerPrefs.GetInt("vSync", QualitySettings.vSyncCount > 0 ? 1 : 0) == 1;
+        int currentMode = Mathf.Max(
+            0,
+            Array.IndexOf(modes, Screen.fullScreenMode)
+        );
 
-        qualityIndex = Mathf.Clamp(
-            PlayerPrefs.GetInt("quality", QualitySettings.GetQualityLevel()),
-            0, QualitySettings.names.Length - 1);
+        modeIndex = Mathf.Clamp(
+            PlayerPrefs.GetInt("windowMode", currentMode),
+            0,
+            modes.Length - 1
+        );
+
+        vSync = PlayerPrefs.GetInt(
+            "vSync",
+            QualitySettings.vSyncCount > 0 ? 1 : 0
+        ) == 1;
     }
 
     private void SaveSettings()
     {
-        PlayerPrefs.SetInt("width", resolutions[resolutionIndex].x);
-        PlayerPrefs.SetInt("height", resolutions[resolutionIndex].y);
-        PlayerPrefs.SetInt("hz", Hz(refreshRates[refreshIndex]));
+        PlayerPrefs.SetInt(
+            "width",
+            resolutions[resolutionIndex].x
+        );
+
+        PlayerPrefs.SetInt(
+            "height",
+            resolutions[resolutionIndex].y
+        );
+
+        PlayerPrefs.SetInt(
+            "hz",
+            Hz(refreshRates[refreshIndex])
+        );
+
         PlayerPrefs.SetInt("windowMode", modeIndex);
-        PlayerPrefs.SetInt("vSync", vSync ? 1 : 0);
-        PlayerPrefs.SetInt("quality", qualityIndex);
+
+        PlayerPrefs.SetInt(
+            "vSync",
+            vSync ? 1 : 0
+        );
+
         PlayerPrefs.Save();
     }
 }
