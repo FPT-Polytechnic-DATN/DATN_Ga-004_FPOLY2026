@@ -84,6 +84,15 @@ public class ExploderEnemy : EnemyBase
                 vitality.TakeDamage(explosionDamage);
         }
 
+        // Hiệu ứng nổ tung: mảnh xác văng ra, máu phun và bắn lên sàn.
+        // Sát thương nổ đã tính ở trên nên tắt phần sát thương của ZombieExplosion để không trừ máu 2 lần.
+        ZombieExplosion boom = GetComponentInChildren<ZombieExplosion>();
+        if (boom != null)
+        {
+            boom.explosionDamage = 0f;
+            boom.ExplodeNow();
+        }
+
         if (explosionEffectPrefab != null)
         {
             GameObject fx = Instantiate(explosionEffectPrefab,
