@@ -6,13 +6,16 @@ using UnityEngine.AI;
 // ============================================================================================
 // Quái ném cầu lửa - MỘT FILE DUY NHẤT, đầy đủ chức năng:
 //   - Thấy người chơi trong tầm thì đứng lại, quay mặt, ném cầu lửa từ tay phải.
+//   - Người chơi nấp sau tường thì KHÔNG ném, quái tiếp tục di chuyển cho tới khi nhìn thấy.
 //   - Cầu lửa bay thẳng, trúng thì gây sát thương (có vùng nổ nhỏ) và thiêu cháy người chơi.
+//     Vùng nổ không xuyên qua tường.
 //   - Cháy: mất máu theo từng nhịp trong vài giây (mặc định 5 giây) rồi tự tắt. Bị trúng lại thì tính lại giờ.
 //   - Mọi hiệu ứng lửa / ánh sáng đều tạo bằng code, không cần prefab hay asset nào.
 // Yêu cầu: EnemyBase và PlayerVitality (script máu người chơi) có sẵn trong dự án của bạn.
+// Tường phải có Collider (không phải Is Trigger) và không nằm ở layer Ignore Raycast.
 // Dùng thay cho script quái cận chiến (cùng kế thừa EnemyBase).
 // Animator cần có: tham số Float "Speed", state "throw" ở Base Layer (chữ thường),
-//                  và mũi tên throw -> walk (Has Exit Time, Exit Time = 0.77).
+//                  state "walk", và mũi tên throw -> walk (Has Exit Time, Exit Time = 0.77).
 // ============================================================================================
 public class FireballEnemy : EnemyBase
 {
@@ -31,7 +34,7 @@ public class FireballEnemy : EnemyBase
     public float fireballRadius = 0.3f;
     public float impactDamage = 15f;       // sát thương lúc trúng
     public float splashRadius = 1.5f;      // vùng nổ quanh điểm trúng
-    [Tooltip("Cầu lửa va chạm với layer nào. Mặc định: tất cả trừ Ignore Raycast.")]
+    [Tooltip("Cầu lửa va chạm với layer nào (cũng là các layer che tầm nhìn). Mặc định: tất cả trừ Ignore Raycast.")]
     public LayerMask fireballHitMask = ~(1 << 2);
 
     [Header("Cháy")]
@@ -40,8 +43,14 @@ public class FireballEnemy : EnemyBase
     public float burnTickInterval = 0.5f;  // cứ mỗi bao nhiêu giây thì trừ máu một lần
 
     private float lastThrowTime = -999f;
+    private float defaultStoppingDistance = -1f;
     private Animator throwAnimator;
     private NavMeshAgent throwAgent;
+
+    private Vector3 EyePosition
+    {
+        get { return transform.position + Vector3.up * eyeHeight; }
+    }
 
     // ------------------------------------------------------------------------------------
     // Hành vi của quái
@@ -56,6 +65,7 @@ public class FireballEnemy : EnemyBase
         throwAgent = GetComponent<NavMeshAgent>();
         // Cập nhật tốc độ cho Animator 10 lần/giây (không đụng tới Update() của EnemyBase).
         InvokeRepeating(nameof(UpdateAnimSpeed), 0f, 0.1f);
+        InvokeRepeating(nameof(UpdateSight), 0f, 0.1f);
     }
 
     // Tốc độ di chuyển quyết định quái đang đi hay chạy.
@@ -65,9 +75,33 @@ public class FireballEnemy : EnemyBase
         throwAnimator.SetFloat("Speed", throwAgent.velocity.magnitude);
     }
 
+    // Không nhìn thấy người chơi thì đặt tầm đánh = 0, để EnemyBase tiếp tục đuổi (đi vòng qua tường).
+    private void UpdateSight()
+    {
+        if (isDead || player == null) return;
+        if (Time.time - lastThrowTime < throwDelay) return; // đang vung tay thì đứng yên cho xong
+
+        bool canSee = CanThrowAtPlayer();
+        attackRange = canSee ? throwRange : 0f;
+
+        if (throwAgent != null)
+        {
+            if (defaultStoppingDistance < 0f) defaultStoppingDistance = throwAgent.stoppingDistance;
+            throwAgent.stoppingDistance = canSee ? defaultStoppingDistance : 0.5f;
+        }
+    }
+
+    private bool CanThrowAtPlayer()
+    {
+        if (player == null) return false;
+        Vector3 target = player.position + Vector3.up * aimHeight;
+        // Quét bằng quả cầu to bằng cầu lửa: thấy nhưng cầu lửa sẽ vướng mép tường thì cũng không ném.
+        return IsPathClear(EyePosition, target, fireballRadius, fireballHitMask, transform, player);
+    }
+
     protected override void StartAttack()
     {
-        if (isDead) return;
+        if (isDead || !CanThrowAtPlayer()) return;
 
         base.StartAttack(); // dừng lại, quay mặt về người chơi
 
@@ -90,13 +124,27 @@ public class FireballEnemy : EnemyBase
         yield return new WaitForSeconds(throwDelay);
 
         if (isDead || player == null) yield break;
+
+        // Người chơi kịp nấp trong lúc quái đang vung tay thì hủy cú ném.
+        if (!CanThrowAtPlayer())
+        {
+            if (throwAnimator != null) throwAnimator.CrossFadeInFixedTime("walk", 0.2f, 0);
+            yield break;
+        }
+
         LaunchFireball();
     }
 
     private void LaunchFireball()
     {
-        Vector3 origin = throwPoint != null ? throwPoint.position : transform.position + Vector3.up * 1.4f;
+        Vector3 origin = throwPoint != null ? throwPoint.position : EyePosition;
         Vector3 target = player.position + Vector3.up * aimHeight;
+
+        // Tay thò xuyên tường hoặc đường bay từ tay bị vướng thì cho cầu lửa bay ra từ ngang mắt.
+        if (!IsPathClear(EyePosition, origin, 0f, fireballHitMask, transform, player) ||
+            !IsPathClear(origin, target, fireballRadius, fireballHitMask, transform, player))
+            origin = EyePosition;
+
         Vector3 dir = target - origin;
         if (dir.sqrMagnitude < 0.01f) dir = transform.forward;
         dir.Normalize();
@@ -105,6 +153,7 @@ public class FireballEnemy : EnemyBase
         var shot = new Shot
         {
             owner = transform,
+            target = player,
             speed = fireballSpeed,
             radius = fireballRadius,
             maxDistance = throwRange * 2f,
@@ -153,6 +202,47 @@ public class FireballEnemy : EnemyBase
         base.OnDrawGizmosSelected();
         Gizmos.color = new Color(1f, 0.5f, 0.1f);
         Gizmos.DrawWireSphere(transform.position, throwRange);
+
+        // Khi đang chơi: đường xanh = nhìn thấy, đường đỏ = bị che.
+        if (Application.isPlaying && player != null)
+        {
+            Gizmos.color = CanThrowAtPlayer() ? Color.green : Color.red;
+            Gizmos.DrawLine(EyePosition, player.position + Vector3.up * aimHeight);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------
+    // Kiểm tra vật cản
+    // ------------------------------------------------------------------------------------
+    private static readonly RaycastHit[] sightBuffer = new RaycastHit[32];
+
+    // true = từ "from" tới "to" không có gì chắn trước người chơi. radius > 0 thì quét bằng quả cầu.
+    private static bool IsPathClear(Vector3 from, Vector3 to, float radius, LayerMask mask,
+                                    Transform owner, Transform target)
+    {
+        Vector3 delta = to - from;
+        float distance = delta.magnitude;
+        if (distance < 0.01f) return true;
+        Vector3 dir = delta / distance;
+
+        int n = radius > 0f
+            ? Physics.SphereCastNonAlloc(from, radius, dir, sightBuffer, distance, mask, QueryTriggerInteraction.Ignore)
+            : Physics.RaycastNonAlloc(from, dir, sightBuffer, distance, mask, QueryTriggerInteraction.Ignore);
+
+        float nearestWall = float.MaxValue;
+        float nearestTarget = float.MaxValue;
+        for (int i = 0; i < n; i++)
+        {
+            Collider c = sightBuffer[i].collider;
+            if (owner != null && c.transform.IsChildOf(owner)) continue; // bỏ qua chính quái
+
+            bool isTarget = (target != null && c.transform.IsChildOf(target)) ||
+                            c.GetComponentInParent<PlayerVitality>() != null;
+            if (isTarget) nearestTarget = Mathf.Min(nearestTarget, sightBuffer[i].distance);
+            else nearestWall = Mathf.Min(nearestWall, sightBuffer[i].distance);
+        }
+
+        return nearestWall == float.MaxValue || nearestTarget < nearestWall;
     }
 
     // ------------------------------------------------------------------------------------
@@ -161,7 +251,7 @@ public class FireballEnemy : EnemyBase
     // ------------------------------------------------------------------------------------
     private class Shot
     {
-        public Transform owner;
+        public Transform owner, target;
         public float speed, radius, maxDistance;
         public float impactDamage, splashRadius;
         public float burnDuration, burnDps, burnTick;
@@ -205,7 +295,9 @@ public class FireballEnemy : EnemyBase
 
             if (hit)
             {
-                FireballImpact(ball, hitPoint, s);
+                // Tâm vụ nổ nằm ngay trước mặt vật bị trúng, dùng để kiểm tra tường che.
+                Vector3 center = ball.transform.position + dir * Mathf.Max(0f, best - 0.02f);
+                FireballImpact(ball, hitPoint, center, s);
                 yield break;
             }
 
@@ -213,7 +305,7 @@ public class FireballEnemy : EnemyBase
             traveled += step;
             if (traveled >= s.maxDistance || age >= 6f)
             {
-                FireballImpact(ball, ball.transform.position, s);
+                FireballImpact(ball, ball.transform.position, ball.transform.position, s);
                 yield break;
             }
 
@@ -221,7 +313,7 @@ public class FireballEnemy : EnemyBase
         }
     }
 
-    private static void FireballImpact(GameObject ball, Vector3 point, Shot s)
+    private static void FireballImpact(GameObject ball, Vector3 point, Vector3 center, Shot s)
     {
         Collider[] cols = Physics.OverlapSphere(point, Mathf.Max(s.splashRadius, s.radius), s.hitMask,
                                                 QueryTriggerInteraction.Ignore);
@@ -230,9 +322,18 @@ public class FireballEnemy : EnemyBase
         {
             if (s.owner != null && c.transform.IsChildOf(s.owner)) continue;
 
-            PlayerVitality v = FindVitality(c);
-            if (v == null || !done.Add(v)) continue; // mỗi nạn nhân chỉ trúng một lần
+            // Chỉ xét collider của người chơi (tránh tường chung object cha với player bị tính là player).
+            bool isPlayer = (s.target != null && c.transform.IsChildOf(s.target)) ||
+                            c.GetComponentInParent<PlayerVitality>() != null;
+            if (!isPlayer) continue;
 
+            PlayerVitality v = FindVitality(c);
+            if (v == null || done.Contains(v)) continue; // mỗi nạn nhân chỉ trúng một lần
+
+            // Có tường chắn giữa vụ nổ và người chơi thì không mất máu.
+            if (!IsPathClear(center, c.bounds.center, 0f, s.hitMask, s.owner, s.target)) continue;
+
+            done.Add(v);
             v.TakeDamage(s.impactDamage);
             IgniteTarget(v, c.transform, s);
         }
