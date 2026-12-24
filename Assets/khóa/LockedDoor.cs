@@ -9,6 +9,10 @@ public class LockedDoor : MonoBehaviour
 
     [Tooltip("Mã chìa cần để mở cửa này")]
     public string requiredKeyId = "do";
+    [Tooltip("Tên chìa hiện cho người chơi, nên giống 'Key Name' trên chìa")]
+    public string requiredKeyName = "Chìa đỏ";
+    [Tooltip("Màu chữ thông báo của cửa này")]
+    public Color keyColor = Color.red;
 
     [Header("Bản lề 2 cánh")]
     public Transform leftPivot;       // cuabvL_Pivot

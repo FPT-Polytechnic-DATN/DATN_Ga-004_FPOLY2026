@@ -1555,7 +1555,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AmmoPickup
   ammoAmount: 14
-  pickupRadius: 1.5
+  pickupRadius: 0.5
   pickupSound: {fileID: 0}
 --- !u!114 &191270533
 MonoBehaviour:
@@ -4827,9 +4827,15 @@ MonoBehaviour:
   removeOldGunScripts: 1
   raiseArm: 1
   armPose: {x: -0.15, y: -0.15, z: 0.85}
-  gripOffset: {x: 0, y: 0.02, z: 0.07}
+  firstPersonHandPosition: {x: 0.13, y: -0.17, z: 0.42}
+  gripAdjust: {x: 0, y: 0, z: 0}
+  handRotationOffset: {x: 0, y: 0, z: 0}
+  fingerCurl: 65
+  triggerFingerCurl: 25
   rotationOffset: {x: 0, y: 0, z: 0}
   noHandOffset: {x: 0.2, y: -0.18, z: 0.45}
+  autoMuzzle: 1
+  muzzleAdjust: {x: 0, y: 0, z: 0}
   turnBodyToAim: 1
   turnSpeed: 15
   aimKickUp: 4
@@ -4852,9 +4858,9 @@ MonoBehaviour:
   hitMask:
     serializedVersion: 2
     m_Bits: 51
-  shootSound: {fileID: 0}
-  emptySound: {fileID: 0}
-  reloadSound: {fileID: 0}
+  shootSound: {fileID: 8300000, guid: dc84f0673d556f7498a8a5c51056b6bf, type: 3}
+  emptySound: {fileID: 8300000, guid: acb12498f39c7bb43ba9058880f3d4f7, type: 3}
+  reloadSound: {fileID: 8300000, guid: 868f31adc48cc2649ab803d6095cf9fc, type: 3}
 --- !u!114 &493918302
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7087,7 +7093,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KeyPickup
   keyId: do
   keyName: "Ch\xECa \u0111\u1ECF"
-  pickupRadius: 1.5
+  pickupRadius: 1
   pickupSound: {fileID: 0}
 --- !u!1 &686798520 stripped
 GameObject:
@@ -8644,6 +8650,11 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!4 &953208553 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8610742390268396468, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
+  m_PrefabInstance: {fileID: 8606311150561899606}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &953627240
 GameObject:
   m_ObjectHideFlags: 0
@@ -10516,6 +10527,28 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3521680338595113291, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
   m_PrefabInstance: {fileID: 8606311150561899606}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1220146397 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8604966015884142168, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
+  m_PrefabInstance: {fileID: 8606311150561899606}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1220146399
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1220146397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c2f635d31614204ba3a87d0f269b176, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DoubleDoor
+  leftDoorPivot: {fileID: 953208553}
+  rightDoorPivot: {fileID: 2088347448}
+  openAngle: 90
+  openSpeed: 5
+  interactDistance: 3
 --- !u!1 &1222953315
 GameObject:
   m_ObjectHideFlags: 0
@@ -12880,11 +12913,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LockedDoor
   requiredKeyId: do
+  requiredKeyName: "Ch\xECa \u0111\u1ECF"
+  keyColor: {r: 1, g: 0, b: 0, a: 1}
   leftPivot: {fileID: 1088141524}
   rightPivot: {fileID: 1109607180}
   openAngle: 90
   openSpeed: 120
-  openSound: {fileID: 0}
+  openSound: {fileID: 8300000, guid: d5bcb6505fc12e0478dfdf1220a5ebf9, type: 3}
   lockedSound: {fileID: 0}
 --- !u!1 &1469065971
 GameObject:
@@ -19614,6 +19649,11 @@ RectTransform:
   m_AnchoredPosition: {x: 5.99, y: 0}
   m_SizeDelta: {x: 148.02, y: 20}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!4 &2088347448 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8602181753263168948, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
+  m_PrefabInstance: {fileID: 8606311150561899606}
+  m_PrefabAsset: {fileID: 0}
 --- !u!114 &2096536119
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23196,6 +23236,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8606311151503538432, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1061373557}
+    - targetCorrespondingSourceObject: {fileID: 8604966015884142168, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1220146399}
     - targetCorrespondingSourceObject: {fileID: 8605314874521290680, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1466725612}
