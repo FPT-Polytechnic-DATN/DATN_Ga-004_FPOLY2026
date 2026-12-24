@@ -1433,7 +1433,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_TargetDisplay: 0
 --- !u!1 &156330576
 GameObject:
@@ -1695,6 +1695,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: chaseSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: attackRange
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: visionRange
+      value: 5
+      objectReference: {fileID: 0}
     - target: {fileID: 3768988797648063731, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
       propertyPath: m_LocalPosition.x
       value: -1.3653495
@@ -5436,6 +5448,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: chaseSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: visionRange
+      value: 5
+      objectReference: {fileID: 0}
     - target: {fileID: 3768988797648063731, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
       propertyPath: m_LocalPosition.x
       value: 19.721594
@@ -5985,12 +6005,20 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
+      propertyPath: chaseSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
       propertyPath: attackRange
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
       propertyPath: visionAngle
       value: 360
+      objectReference: {fileID: 0}
+    - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
+      propertyPath: visionRange
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 1847275273945018630, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
       propertyPath: m_Name
@@ -7991,7 +8019,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ff40ce486b9944e41a5e616a48692b1d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyBase
-  visionRange: 10
+  visionRange: 5
   visionAngle: 360
   attackRange: 1
   player: {fileID: 493918291}
@@ -8014,7 +8042,7 @@ MonoBehaviour:
   patrolSpeed: 0.9
   waitAtPoint: 2
   arriveThreshold: 0.5
-  chaseSpeed: 4.5
+  chaseSpeed: 2
   loseSightTime: 3
   destinationUpdateRate: 0.15
   turnSpeed: 5
@@ -8543,6 +8571,14 @@ PrefabInstance:
       propertyPath: player
       value: 
       objectReference: {fileID: 493918291}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: chaseSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: visionRange
+      value: 5
+      objectReference: {fileID: 0}
     - target: {fileID: 3768988797648063731, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
       propertyPath: m_LocalPosition.x
       value: -23.978693
@@ -8774,12 +8810,20 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
+      propertyPath: chaseSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
       propertyPath: attackRange
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
       propertyPath: visionAngle
       value: 360
+      objectReference: {fileID: 0}
+    - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
+      propertyPath: visionRange
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 1847275273945018630, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
       propertyPath: m_Name
@@ -10114,7 +10158,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ff40ce486b9944e41a5e616a48692b1d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyBase
-  visionRange: 10
+  visionRange: 4
   visionAngle: 120
   attackRange: 2
   player: {fileID: 493918291}
@@ -10152,7 +10196,7 @@ NavMeshAgent:
   m_Enabled: 1
   m_AgentTypeID: 0
   m_Radius: 0.5
-  m_Speed: 3.5
+  m_Speed: 3
   m_Acceleration: 8
   avoidancePriority: 50
   m_AngularSpeed: 120
@@ -13614,12 +13658,20 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
+      propertyPath: chaseSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
       propertyPath: attackRange
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
       propertyPath: visionAngle
       value: 360
+      objectReference: {fileID: 0}
+    - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
+      propertyPath: visionRange
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 1847275273945018630, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
       propertyPath: m_Name
@@ -14386,6 +14438,14 @@ PrefabInstance:
       propertyPath: player
       value: 
       objectReference: {fileID: 493918291}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: chaseSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: visionRange
+      value: 5
+      objectReference: {fileID: 0}
     - target: {fileID: 3768988797648063731, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
       propertyPath: m_LocalPosition.x
       value: -21.253838
@@ -16574,6 +16634,14 @@ PrefabInstance:
       propertyPath: player
       value: 
       objectReference: {fileID: 493918291}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: chaseSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: visionRange
+      value: 5
+      objectReference: {fileID: 0}
     - target: {fileID: 3768988797648063731, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
       propertyPath: m_LocalPosition.x
       value: -22.078543
@@ -16644,48 +16712,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dc828a4ce8094a847acf56b93f9fdc08, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FireballEnemy
-  visionRange: 14
-  visionAngle: 360
-  attackRange: 10
-  player: {fileID: 493918291}
-  obstacleMask:
-    m_Bits: 0
-  eyeHeight: 1.5
-  attackDamage: 10
-  attackCooldown: 2
-  damageDistance: 2.5
-  useAnimationEvents: 1
-  attackHitDelay: 0.5
-  attackMaxDuration: 1.5
-  hitTrigger: Hit
-  deathTrigger: Death
-  hitStunTime: 0.4
-  hitReactCooldown: 0.8
-  waypoints: []
-  patrolRadius: 15
-  patrolSpeed: 2
-  waitAtPoint: 2
-  arriveThreshold: 0.5
-  chaseSpeed: 4.5
-  loseSightTime: 3
-  destinationUpdateRate: 0.15
-  turnSpeed: 5
-  currentState: 0
-  throwRange: 12
-  throwDelay: 0.9
-  minThrowInterval: 2.2
-  throwPoint: {fileID: 411067283}
-  aimHeight: 1
-  throwSound: {fileID: 0}
-  fireballSpeed: 12
-  fireballRadius: 0.3
-  impactDamage: 15
-  splashRadius: 1.5
-  fireballHitMask:
-    m_Bits: 4294967291
-  burnDuration: 5
-  burnDamagePerSecond: 5
-  burnTickInterval: 0.5
 --- !u!4 &1583801184 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1764459419247691118, guid: 1337a150cec43e5489991d5c4668591d, type: 3}
@@ -18982,6 +19008,14 @@ PrefabInstance:
       propertyPath: player
       value: 
       objectReference: {fileID: 493918291}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: chaseSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: visionRange
+      value: 5
+      objectReference: {fileID: 0}
     - target: {fileID: 3768988797648063731, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
       propertyPath: m_LocalPosition.x
       value: 24.515558
@@ -19381,6 +19415,14 @@ PrefabInstance:
       propertyPath: player
       value: 
       objectReference: {fileID: 493918291}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: chaseSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: visionRange
+      value: 5
+      objectReference: {fileID: 0}
     - target: {fileID: 3768988797648063731, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
       propertyPath: m_LocalPosition.x
       value: -23.81797
@@ -19634,7 +19676,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ff40ce486b9944e41a5e616a48692b1d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyBase
-  visionRange: 10
+  visionRange: 5
   visionAngle: 360
   attackRange: 1
   player: {fileID: 493918291}
@@ -19657,7 +19699,7 @@ MonoBehaviour:
   patrolSpeed: 0.9
   waitAtPoint: 2
   arriveThreshold: 0.5
-  chaseSpeed: 4.5
+  chaseSpeed: 2
   loseSightTime: 3
   destinationUpdateRate: 0.15
   turnSpeed: 5
@@ -23554,6 +23596,14 @@ PrefabInstance:
       propertyPath: player
       value: 
       objectReference: {fileID: 493918291}
+    - target: {fileID: 321083566173936773, guid: 1337a150cec43e5489991d5c4668591d, type: 3}
+      propertyPath: chaseSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 321083566173936773, guid: 1337a150cec43e5489991d5c4668591d, type: 3}
+      propertyPath: visionRange
+      value: 5
+      objectReference: {fileID: 0}
     - target: {fileID: 1384662077819953108, guid: 1337a150cec43e5489991d5c4668591d, type: 3}
       propertyPath: m_Name
       value: ShirtlessZombie_BodyParts_FREE_URP (1)
@@ -23630,6 +23680,14 @@ PrefabInstance:
     - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
       propertyPath: eyeHeight
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: chaseSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2902018986535802136, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
+      propertyPath: visionRange
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 3768988797648063731, guid: 5f5ab98a77d45794bae20611fd5d3a14, type: 3}
       propertyPath: m_LocalPosition.x
@@ -23737,12 +23795,20 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 493918291}
     - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
+      propertyPath: chaseSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
       propertyPath: attackRange
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
       propertyPath: visionAngle
       value: 360
+      objectReference: {fileID: 0}
+    - target: {fileID: 1674213494358402294, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
+      propertyPath: visionRange
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 1847275273945018630, guid: b41e41a204f0d0e41a1fdfd9a5113f03, type: 3}
       propertyPath: m_Name
@@ -25872,7 +25938,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8606311149865195714, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
       propertyPath: m_Intensity
-      value: 1.37
+      value: 2.45
       objectReference: {fileID: 0}
     - target: {fileID: 8606311149865195714, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
       propertyPath: m_Lightmapping
@@ -25884,7 +25950,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8606311150273631621, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
       propertyPath: m_Intensity
-      value: 0.8
+      value: 2.42
       objectReference: {fileID: 0}
     - target: {fileID: 8606311150273631621, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
       propertyPath: m_Lightmapping
@@ -25892,7 +25958,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8606311150273631621, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
       propertyPath: m_BounceIntensity
-      value: 12.34
+      value: 17.2
       objectReference: {fileID: 0}
     - target: {fileID: 8606311150607592174, guid: beef3bcde1610f04aa96275436147bb9, type: 3}
       propertyPath: m_Intensity
