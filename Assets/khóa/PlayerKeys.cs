@@ -18,6 +18,7 @@ public class PlayerKeys : MonoBehaviour
     private LockedDoor nearDoor;
     private string message;
     private float messageUntil;
+    private Color messageColor = Color.white;
 
     public void AddKey(string id, string keyName)
     {
@@ -31,7 +32,7 @@ public class PlayerKeys : MonoBehaviour
 
         nearDoor = FindDoor();
         if (SwitchPressed() && keys.Count > 0) selected = (selected + 1) % keys.Count;
-        if (nearDoor != null && InteractPressed()) UseKey();
+        if (nearDoor != null && InteractPressed() && KeyPickup.LastPickupFrame != Time.frameCount) UseKey();
     }
 
     // Cửa đang khóa gần nhất trong tầm với
@@ -54,16 +55,18 @@ public class PlayerKeys : MonoBehaviour
 
     private void UseKey()
     {
+        string need = "Cần " + nearDoor.requiredKeyName + " để mở cửa này.";
+
         if (keys.Count == 0)
         {
             nearDoor.TryOpen(null); // chỉ phát âm thanh cửa khóa
-            ShowMessage("Cửa đã khóa. Bạn chưa có chìa khóa.");
+            ShowMessage("Cửa đã khóa!\n" + need, nearDoor.keyColor);
             return;
         }
 
         if (!nearDoor.TryOpen(keys[selected].id))
         {
-            ShowMessage("Chìa khóa không chính xác!");
+            ShowMessage("Chìa khóa không chính xác!\n" + need, nearDoor.keyColor);
             return;
         }
 
@@ -76,9 +79,12 @@ public class PlayerKeys : MonoBehaviour
         nearDoor = null;
     }
 
-    private void ShowMessage(string text)
+    private void ShowMessage(string text) => ShowMessage(text, Color.white);
+
+    private void ShowMessage(string text, Color color)
     {
         message = text;
+        messageColor = color;
         messageUntil = Time.time + messageTime;
     }
 
@@ -92,9 +98,17 @@ public class PlayerKeys : MonoBehaviour
                 "Chìa: " + keys[selected].name + " (" + (selected + 1) + "/" + keys.Count + ")   [Q] đổi", style);
 
         style.alignment = TextAnchor.MiddleCenter;
-        var rect = new Rect(0, Screen.height * 0.65f, Screen.width, 40);
-        if (Time.time < messageUntil) GUI.Label(rect, message, style);
-        else if (nearDoor != null) GUI.Label(rect, "Nhấn E để mở cửa", style);
+        var rect = new Rect(0, Screen.height * 0.65f, Screen.width, 80);
+        if (Time.time < messageUntil)
+        {
+            style.normal.textColor = messageColor;
+            GUI.Label(rect, message, style);
+        }
+        else if (nearDoor != null)
+        {
+            style.normal.textColor = nearDoor.keyColor;
+            GUI.Label(rect, "Cần " + nearDoor.requiredKeyName + " để mở cửa\nNhấn E để mở", style);
+        }
     }
 
     private static bool InteractPressed()

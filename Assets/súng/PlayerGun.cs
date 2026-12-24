@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -24,11 +25,23 @@ public class PlayerGun : MonoBehaviour
     public bool raiseArm = true;           // tự nâng tay phải lên khi cầm súng
     [Tooltip("Vị trí bàn tay so với vai phải, tính theo chiều dài cánh tay (X phải, Y lên, Z tới trước).")]
     public Vector3 armPose = new Vector3(-0.15f, -0.15f, 0.85f);
-    [Tooltip("Vị trí súng so với bàn tay (X phải, Y lên, Z tới trước).")]
-    public Vector3 gripOffset = new Vector3(0f, 0.02f, 0.07f);
+    [Tooltip("Vị trí bàn tay trên màn hình khi chơi góc nhìn thứ nhất, tính từ camera (mét: X phải, Y lên, Z tới trước).")]
+    public Vector3 firstPersonHandPosition = new Vector3(0.13f, -0.17f, 0.42f);
+    [Tooltip("Chỉnh thêm nếu báng súng chưa khít lòng bàn tay (mét: X phải, Y lên, Z tới trước).")]
+    public Vector3 gripAdjust = Vector3.zero;
+    [Tooltip("Xoay thêm bàn tay nếu cổ tay bị vẹo (độ).")]
+    public Vector3 handRotationOffset = Vector3.zero;
+    public float fingerCurl = 65f;         // độ nắm của ngón giữa, áp út, út
+    public float triggerFingerCurl = 25f;  // ngón trỏ đặt ở cò
     public Vector3 rotationOffset = Vector3.zero;
     [Tooltip("Chỉ dùng khi nhân vật không có xương tay (góc nhìn thứ nhất không có thân).")]
     public Vector3 noHandOffset = new Vector3(0.2f, -0.18f, 0.45f);
+
+    [Header("Đầu nòng")]
+    [Tooltip("Tự tính đầu nòng theo hình model. Bỏ tích nếu muốn dùng object MuzzlePoint.")]
+    public bool autoMuzzle = true;
+    [Tooltip("Chỉnh thêm nếu đạn chưa ra đúng lỗ nòng (mét: X phải, Y lên, Z tới trước).")]
+    public Vector3 muzzleAdjust = Vector3.zero;
 
     [Header("Xoay người theo súng")]
     public bool turnBodyToAim = true;
@@ -72,6 +85,12 @@ public class PlayerGun : MonoBehaviour
     private float spread, lastShotTime;
     private Vector2 aimKick, aimKickTarget; // x = tâm lệch lên, y = lệch ngang (độ)
     private float pushBackNow;
+
+    private struct FingerJoint { public Transform bone; public Quaternion rest; public float curl; }
+    private readonly List<FingerJoint> fingerJoints = new List<FingerJoint>();
+    private Transform indexBase, middleBase, ringBase, littleBase;
+    private Vector3 gripPoint;             // vị trí báng súng so với tâm (pivot) của khẩu súng
+    private Vector3 muzzlePoint;           // vị trí đầu nòng so với tâm (pivot) của khẩu súng
 
     private void Start()
     {
@@ -137,7 +156,100 @@ public class PlayerGun : MonoBehaviour
         }
 
         FixGunSize();
+        FindGripPoint();
         FindArm();
+        if (hand != null) FindFingers();
+    }
+
+    // Tìm chỗ báng súng (phía sau, phía dưới) và đầu nòng (phía trước, phía trên) theo hình khối model.
+    private void FindGripPoint()
+    {
+        Quaternion oldRotation = gun.rotation;
+        gun.rotation = Quaternion.Euler(rotationOffset); // cho nòng súng hướng theo trục Z
+
+        Renderer[] renderers = gun.GetComponentsInChildren<Renderer>();
+        if (renderers.Length > 0)
+        {
+            Bounds b = renderers[0].bounds;
+            foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
+            Vector3 grip = new Vector3(b.center.x, b.min.y + b.size.y * 0.3f, b.min.z + b.size.z * 0.22f);
+            gripPoint = grip - gun.position;
+
+            Vector3 tip = new Vector3(b.center.x, b.max.y - b.size.y * 0.18f, b.max.z);
+            muzzlePoint = tip - gun.position;
+        }
+
+        gun.rotation = oldRotation;
+    }
+
+    private void FindFingers()
+    {
+        fingerJoints.Clear();
+        indexBase = AddFinger(HumanBodyBones.RightIndexProximal, "index", triggerFingerCurl);
+        middleBase = AddFinger(HumanBodyBones.RightMiddleProximal, "middle", fingerCurl);
+        ringBase = AddFinger(HumanBodyBones.RightRingProximal, "ring", fingerCurl);
+        littleBase = AddFinger(HumanBodyBones.RightLittleProximal, "little", fingerCurl);
+        if (littleBase == null) littleBase = AddFinger(HumanBodyBones.RightLittleProximal, "pinky", fingerCurl);
+
+        if (indexBase == null || middleBase == null)
+            Debug.LogWarning("PlayerGun: không tìm thấy xương ngón tay nên không nắm được báng súng.", this);
+    }
+
+    // Trả về đốt gốc của ngón, đồng thời ghi nhớ cả 3 đốt để gập lại mỗi frame.
+    private Transform AddFinger(HumanBodyBones proximal, string keyword, float curl)
+    {
+        Transform first = null, second = null, third = null;
+
+        foreach (Animator anim in GetComponentsInChildren<Animator>())
+        {
+            if (!anim.isHuman) continue;
+            first = anim.GetBoneTransform(proximal);
+            second = anim.GetBoneTransform((HumanBodyBones)((int)proximal + 1));
+            third = anim.GetBoneTransform((HumanBodyBones)((int)proximal + 2));
+            if (first != null) break;
+        }
+
+        if (first == null) // rig không phải Humanoid: tìm theo tên xương
+        {
+            foreach (Transform t in hand.GetComponentsInChildren<Transform>(true))
+            {
+                string n = t.name.ToLowerInvariant();
+                if (t == hand || !n.Contains(keyword) || n.Contains("meta")) continue;
+                first = t;
+                break;
+            }
+            if (first != null && first.childCount > 0) second = first.GetChild(0);
+            if (second != null && second.childCount > 0) third = second.GetChild(0);
+        }
+
+        AddJoint(first, curl);
+        AddJoint(second, curl * 1.1f);
+        AddJoint(third, curl * 0.7f);
+        return first;
+    }
+
+    private void AddJoint(Transform bone, float curl)
+    {
+        if (bone != null)
+            fingerJoints.Add(new FingerJoint { bone = bone, rest = bone.localRotation, curl = curl });
+    }
+
+    // Xoay bàn tay theo súng (ngón chĩa tới trước, ngón cái ở trên) rồi gập các ngón ôm báng.
+    private void PoseHand(Quaternion hold)
+    {
+        Transform last = littleBase != null ? littleBase : (ringBase != null ? ringBase : middleBase);
+        if (indexBase == null || middleBase == null || last == indexBase) return;
+
+        foreach (FingerJoint j in fingerJoints) j.bone.localRotation = j.rest;
+
+        Quaternion wanted = hold * Quaternion.Euler(handRotationOffset);
+        Quaternion current = Quaternion.LookRotation(middleBase.position - hand.position,
+                                                     indexBase.position - last.position);
+        hand.rotation = wanted * Quaternion.Inverse(current) * hand.rotation;
+
+        Vector3 axis = wanted * Vector3.up;
+        foreach (FingerJoint j in fingerJoints)
+            j.bone.rotation = Quaternion.AngleAxis(-j.curl, axis) * j.bone.rotation;
     }
 
     // Súng lục dài khoảng 25cm. Nếu model quá nhỏ hoặc quá to thì chỉnh lại.
@@ -235,11 +347,16 @@ public class PlayerGun : MonoBehaviour
     {
         Vector3 aimPoint = GetAimPoint(0f, out _);
 
+        // Camera nằm sát vai = góc nhìn thứ nhất.
+        bool firstPerson = cam != null && upperArm != null &&
+                           Vector3.Distance(cam.transform.position, upperArm.position) < 0.8f;
+
         // Hướng giơ tay: về phía tâm ngắm. Tâm ngắm ở sau lưng hoặc quá gần thì giơ thẳng tới trước.
         Vector3 shoulder = upperArm != null ? upperArm.position : transform.position + Vector3.up * 1.4f;
         Vector3 dir = aimPoint - shoulder;
         Vector3 flat = Vector3.ProjectOnPlane(dir, Vector3.up);
         if (flat.magnitude < 1f || Vector3.Angle(flat, transform.forward) > 100f) dir = transform.forward;
+        if (firstPerson) dir = GetAimDirection(cam.transform); // luôn theo camera, kể cả khi đứng sát tường
         Quaternion aim = Quaternion.LookRotation(dir);
 
         // Lúc nạp đạn thì hạ súng xuống.
@@ -251,18 +368,29 @@ public class PlayerGun : MonoBehaviour
         {
             float armLength = Vector3.Distance(upperArm.position, lowerArm.position) +
                               Vector3.Distance(lowerArm.position, hand.position);
-            MoveHandTo(upperArm.position + aim * tilt * armPose * armLength + pushBack);
+            Vector3 target = firstPerson
+                ? cam.transform.position + aim * (firstPersonHandPosition + Vector3.down * (reloading ? 0.08f : 0f))
+                : upperArm.position + aim * tilt * armPose * armLength;
+            MoveHandTo(target + pushBack);
         }
 
         // Nòng súng chỉ đúng vào tâm ngắm.
-        Vector3 toTarget = aimPoint - gun.position;
+        Vector3 from = hand != null ? hand.position : gun.position;
+        Vector3 toTarget = aimPoint - from;
         Quaternion look = toTarget.magnitude > 1f && Vector3.Angle(toTarget, dir) < 45f
             ? Quaternion.LookRotation(toTarget) : aim;
         Quaternion hold = look * tilt;
         gun.rotation = hold * Quaternion.Euler(rotationOffset);
 
         if (hand != null)
-            gun.position = hand.position + hold * gripOffset;
+        {
+            PoseHand(hold);
+
+            // Đặt báng súng vào lòng bàn tay (lệch về bên trái các khớp ngón).
+            float size = middleBase != null ? Vector3.Distance(hand.position, middleBase.position) : 0.09f;
+            Vector3 palm = hand.position + hold * new Vector3(-0.35f, -0.1f, 0.75f) * size;
+            gun.position = palm - hold * gripPoint + hold * gripAdjust;
+        }
         else
         {
             Transform view = cam != null ? cam.transform : transform;
@@ -343,7 +471,7 @@ public class PlayerGun : MonoBehaviour
     {
         ammo--;
 
-        Vector3 muzzlePos = muzzle != null ? muzzle.position : gun.position + gun.forward * 0.2f;
+        Vector3 muzzlePos = GetMuzzlePosition();
         Collider target;
         Vector3 end = GetAimPoint(spread, out target); // viên đầu chính xác, các viên sau lệch dần
 
@@ -359,6 +487,15 @@ public class PlayerGun : MonoBehaviour
         aimKickTarget.x = Mathf.Min(aimKickTarget.x + aimKickUp, aimKickMax);
         aimKickTarget.y = UnityEngine.Random.Range(-aimKickSide, aimKickSide);
         pushBackNow = gunPushBack;
+    }
+
+    // Vị trí lỗ nòng trong thế giới, đi theo hướng và vị trí của súng.
+    private Vector3 GetMuzzlePosition()
+    {
+        if (!autoMuzzle && muzzle != null) return muzzle.position;
+
+        Quaternion hold = gun.rotation * Quaternion.Inverse(Quaternion.Euler(rotationOffset));
+        return gun.position + hold * (muzzlePoint + muzzleAdjust);
     }
 
     // Điểm nằm ở tâm ngắm (chỉ đọc camera, không thay đổi gì trên camera).
