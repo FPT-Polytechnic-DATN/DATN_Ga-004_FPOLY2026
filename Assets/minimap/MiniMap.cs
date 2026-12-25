@@ -39,6 +39,8 @@ public class MiniMap : MonoBehaviour
     [Tooltip("Bản đồ hiện được bao nhiêu mét. Số nhỏ = phóng to.")]
     public float viewMeters = 28f;
     [Range(0.15f, 0.45f)] public float screenSize = 0.26f; // so với chiều cao màn hình
+    [Tooltip("Khoảng cách tới mép trên và mép phải màn hình (pixel).")]
+    public float margin = 10f;
 
     public bool pauseWhenOpen = true;      // mở bản đồ lớn thì game tạm dừng
 
@@ -65,15 +67,17 @@ public class MiniMap : MonoBehaviour
     private float nextScan;
 
     private static MiniMap instance;
+
     // Mép dưới của bản đồ nhỏ. Bằng 0 khi bản đồ bị tắt hoặc đang mở lớn.
     public static float Bottom
     {
         get
         {
             if (instance == null || !instance.isActiveAndEnabled || instance.open || instance.levels.Count == 0) return 0f;
-            return 20f + Screen.height * instance.screenSize;
+            return instance.margin + Screen.height * instance.screenSize;
         }
     }
+
     private readonly List<Hint> activeHints = new List<Hint>();
     private bool open;
     private int shownLevel;
@@ -229,7 +233,7 @@ public class MiniMap : MonoBehaviour
         else
         {
             float size = h * screenSize;
-            Rect area = new Rect(w - size - 20f, 20f, size, size);
+            Rect area = new Rect(w - size - margin, margin, size, size);
             GUI.color = new Color(0f, 0f, 0f, 0.65f);
             GUI.DrawTexture(area, Texture2D.whiteTexture);
             GUI.color = Color.white;
@@ -260,7 +264,7 @@ public class MiniMap : MonoBehaviour
         }
 
         foreach (Room room in level.rooms)
-            Text(ToScreen(room.position, worldCenter, scale, half), room.title, font, Color.white);
+            RoomName(room, worldCenter, scale, half, font);
 
         if (level == mine)
             foreach (Transform enemy in enemies)
@@ -316,6 +320,54 @@ public class MiniMap : MonoBehaviour
                 note += levels.IndexOf(target) > levels.IndexOf(level) ? " ▲ tầng trên" : " ▼ tầng dưới";
             if (note.Length > 0) Text(new Vector2(s.x, s.y + size), note, font, Color.yellow);
         }
+    }
+
+    // Tên phòng tự xuống dòng và thu nhỏ cho vừa phòng.
+    private void RoomName(Room room, Vector2 worldCenter, float scale, Vector2 half, int fontSize)
+    {
+        Vector2 middle = room.position;
+        float width = 120f, height = 60f; // cho mục không có sàn, như "Xuống hầm"
+
+        if (room.triangles.Count > 0)
+        {
+            Vector2 min = room.triangles[0], max = min;
+            foreach (Vector2 p in room.triangles)
+            {
+                min = Vector2.Min(min, p);
+                max = Vector2.Max(max, p);
+            }
+            middle = (min + max) / 2f;
+            width = (max.x - min.x) * scale - 4f;
+            height = (max.y - min.y) * scale - 4f;
+        }
+
+        var style = new GUIStyle(GUI.skin.label)
+        {
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.MiddleCenter,
+            wordWrap = true,
+            padding = new RectOffset()
+        };
+        var content = new GUIContent(room.title);
+
+        // Giảm cỡ chữ đến khi vừa phòng
+        int font = fontSize;
+        for (; font >= 8; font--)
+        {
+            style.fontSize = font;
+            bool fits = style.CalcHeight(content, width) <= height;
+            foreach (string word in room.title.Split(' '))
+                if (style.CalcSize(new GUIContent(word)).x > width) fits = false;
+            if (fits) break;
+        }
+        if (font < 8) return; // phòng quá nhỏ thì ẩn tên
+
+        Vector2 s = ToScreen(middle, worldCenter, scale, half);
+        var rect = new Rect(s.x - width / 2f, s.y - height / 2f, width, height);
+        style.normal.textColor = Color.black; // bóng chữ
+        GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, width, height), content, style);
+        style.normal.textColor = Color.white;
+        GUI.Label(rect, content, style);
     }
 
     private Vector2 ToScreen(Vector2 world, Vector2 worldCenter, float scale, Vector2 half)
