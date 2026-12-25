@@ -5411,6 +5411,401 @@ MonoBehaviour:
     v\xE0o c\u1ED5.\n\nNgo\xE0i c\u1EEDa, H\xE0 \u0111\u1EADp k\xEDnh v\xE0 g\u1ECDi
     t\xEAn b\u1EA1n: \u201CKhang! Khang!\u201D\n\nR\u1ED3i m\u1ECDi th\u1EE9 t\u1ED1i
     \u0111i."
+--- !u!114 &493918304
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 493918286}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e9200ada00cc0041b7d866a92680da1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MiniMap
+  viewMeters: 28
+  screenSize: 0.26
+  pauseWhenOpen: 1
+  hints:
+  - clue: Benh an
+    room: GuardRoom_floor
+    text: "L\u1EA5y s\xFAng \u1EDF ph\xF2ng b\u1EA3o v\u1EC7"
+  - clue: So truc
+    room: DiningRoom_floor
+    text: "T\xECm Nam"
+  - clue: Khan an
+    room: Surgery_floor
+    text: "Ph\xF2ng ph\u1EABu thu\u1EADt"
+  - clue: Loi nhan H
+    room: Office_floor
+    text: "T\xECm b\u1EB1ng ch\u1EE9ng"
+  - clue: Giay nho
+    room: Stock_floor
+    text: "H\u1ED3 s\u01A1 g\u1ED1c"
+  - clue: Ho so du an
+    room: Basement_Stairs
+    text: "C\u1EE9u H."
+  - clue: Anh cuoi
+    room: Basement_Stairs
+    text: "C\u1EE9u H."
+  - clue: Cap duong
+    room: KitchenStock_floor
+    text: "\u0110\u1ED3 d\u1EF1 ph\xF2ng"
+  worldMin: {x: -33.04663, y: -34.88337}
+  worldSize: {x: 68.441414, y: 53.267784}
+  levels:
+  - height: -3.866841
+    image: {fileID: 2800000, guid: cd1c4dea72db37347b0c0afb3ced53df, type: 3}
+    roomTriangles:
+    - {x: 6.16372, y: 5.2314906}
+    - {x: 13.303397, y: 5.2314935}
+    - {x: 13.303401, y: -6.1421976}
+    - {x: 6.16372, y: 5.2314906}
+    - {x: 13.303401, y: -6.1421976}
+    - {x: 6.163723, y: -6.1421995}
+    - {x: 29.64013, y: -18.949411}
+    - {x: 24.571049, y: -18.949411}
+    - {x: 24.571049, y: -7.57572}
+    - {x: 29.64013, y: -18.949411}
+    - {x: 24.571049, y: -7.57572}
+    - {x: 29.64013, y: -7.57572}
+    - {x: 31.710728, y: -7.469949}
+    - {x: 24.571049, y: -7.469949}
+    - {x: 24.571049, y: 3.903742}
+    - {x: 31.710728, y: -7.469949}
+    - {x: 24.571049, y: 3.903742}
+    - {x: 31.710728, y: 3.903742}
+    rooms:
+    - id: MachineRoom_floor
+      title: "Ph\xF2ng m\xE1y"
+      position: {x: 9.733561, y: -0.45535332}
+      triangles:
+      - {x: 6.16372, y: 5.2314906}
+      - {x: 13.303397, y: 5.2314935}
+      - {x: 13.303401, y: -6.1421976}
+      - {x: 6.16372, y: 5.2314906}
+      - {x: 13.303401, y: -6.1421976}
+      - {x: 6.163723, y: -6.1421995}
+    - id: SeclusionRoom_floor
+      title: "Ph\xF2ng bi\u1EC7t giam"
+      position: {x: 27.105587, y: -13.262566}
+      triangles:
+      - {x: 29.64013, y: -18.949411}
+      - {x: 24.571049, y: -18.949411}
+      - {x: 24.571049, y: -7.57572}
+      - {x: 29.64013, y: -18.949411}
+      - {x: 24.571049, y: -7.57572}
+      - {x: 29.64013, y: -7.57572}
+    - id: Morgue_floor
+      title: "Nh\xE0 x\xE1c"
+      position: {x: 28.140888, y: -1.7831032}
+      triangles:
+      - {x: 31.710728, y: -7.469949}
+      - {x: 24.571049, y: -7.469949}
+      - {x: 24.571049, y: 3.903742}
+      - {x: 31.710728, y: -7.469949}
+      - {x: 24.571049, y: 3.903742}
+      - {x: 31.710728, y: 3.903742}
+  - height: 0.0019436907
+    image: {fileID: 2800000, guid: 80429916afa0a9f43895cfba6330527d, type: 3}
+    roomTriangles:
+    - {x: -14.890269, y: -31.883366}
+    - {x: -28.908306, y: -31.883366}
+    - {x: -28.908306, y: -13.775411}
+    - {x: -14.890269, y: -31.883366}
+    - {x: -28.908306, y: -13.775411}
+    - {x: -14.890269, y: -13.775411}
+    - {x: 29.009079, y: -31.88337}
+    - {x: 14.991037, y: -31.88337}
+    - {x: 14.991037, y: -13.775415}
+    - {x: 29.009079, y: -31.88337}
+    - {x: 14.991037, y: -13.775415}
+    - {x: 29.009079, y: -13.775415}
+    - {x: -2.6590047, y: -13.691836}
+    - {x: -6.831571, y: -13.691836}
+    - {x: -6.831571, y: -6.664253}
+    - {x: -2.6590047, y: -13.691836}
+    - {x: -6.831571, y: -6.664253}
+    - {x: -2.6590047, y: -6.664253}
+    - {x: 6.785548, y: -13.691836}
+    - {x: 2.612982, y: -13.691836}
+    - {x: 2.612982, y: -6.6642537}
+    - {x: 6.785548, y: -13.691836}
+    - {x: 2.612982, y: -6.6642537}
+    - {x: 6.785548, y: -6.6642537}
+    - {x: 15.560236, y: -13.691836}
+    - {x: 6.7938013, y: -13.691836}
+    - {x: 6.7938013, y: -6.6642547}
+    - {x: 15.560236, y: -13.691836}
+    - {x: 6.7938013, y: -6.6642547}
+    - {x: 15.560236, y: -6.6642547}
+    - {x: -6.8724647, y: -13.691836}
+    - {x: -16.281797, y: -13.691836}
+    - {x: -16.281797, y: -6.664253}
+    - {x: -6.8724647, y: -13.691836}
+    - {x: -16.281797, y: -6.664253}
+    - {x: -6.8724647, y: -6.664253}
+    - {x: -25.245789, y: -13.772561}
+    - {x: -29.83572, y: -13.772561}
+    - {x: -29.83572, y: -0.988052}
+    - {x: -25.245789, y: -13.772561}
+    - {x: -29.83572, y: -0.988052}
+    - {x: -25.245789, y: -0.988052}
+    - {x: 32.394783, y: -13.091416}
+    - {x: 24.585352, y: -13.091416}
+    - {x: 24.585352, y: -2.093765}
+    - {x: 32.394783, y: -13.091416}
+    - {x: 24.585352, y: -2.093765}
+    - {x: 32.394783, y: -2.093765}
+    - {x: 32.278194, y: -0.9848782}
+    - {x: 20.419138, y: -0.9848784}
+    - {x: 20.419138, y: 6.0427046}
+    - {x: 32.278194, y: -0.9848782}
+    - {x: 20.419138, y: 6.0427046}
+    - {x: 32.278194, y: 6.0427046}
+    - {x: -14.988675, y: -0.98487663}
+    - {x: -29.013042, y: -0.98487675}
+    - {x: -29.013042, y: 6.042706}
+    - {x: -14.988675, y: -0.98487663}
+    - {x: -29.013042, y: 6.042706}
+    - {x: -14.988675, y: 6.0427065}
+    rooms:
+    - id: DiningRoom_floor
+      title: "Ph\xF2ng \u0103n"
+      position: {x: -21.899288, y: -22.829388}
+      triangles:
+      - {x: -14.890269, y: -31.883366}
+      - {x: -28.908306, y: -31.883366}
+      - {x: -28.908306, y: -13.775411}
+      - {x: -14.890269, y: -31.883366}
+      - {x: -28.908306, y: -13.775411}
+      - {x: -14.890269, y: -13.775411}
+    - id: DayRoom_floor
+      title: "Ph\xF2ng sinh ho\u1EA1t"
+      position: {x: 22.00006, y: -22.829393}
+      triangles:
+      - {x: 29.009079, y: -31.88337}
+      - {x: 14.991037, y: -31.88337}
+      - {x: 14.991037, y: -13.775415}
+      - {x: 29.009079, y: -31.88337}
+      - {x: 14.991037, y: -13.775415}
+      - {x: 29.009079, y: -13.775415}
+    - id: Gatehouse_floor
+      title: "C\u1ED5ng"
+      position: {x: -4.745288, y: -10.178045}
+      triangles:
+      - {x: -2.6590047, y: -13.691836}
+      - {x: -6.831571, y: -13.691836}
+      - {x: -6.831571, y: -6.664253}
+      - {x: -2.6590047, y: -13.691836}
+      - {x: -6.831571, y: -6.664253}
+      - {x: -2.6590047, y: -6.664253}
+    - id: GuardRoom_floor
+      title: "Ph\xF2ng b\u1EA3o v\u1EC7"
+      position: {x: 4.699265, y: -10.178045}
+      triangles:
+      - {x: 6.785548, y: -13.691836}
+      - {x: 2.612982, y: -13.691836}
+      - {x: 2.612982, y: -6.6642537}
+      - {x: 6.785548, y: -13.691836}
+      - {x: 2.612982, y: -6.6642537}
+      - {x: 6.785548, y: -6.6642537}
+    - id: VisitRoom_floor
+      title: "Ph\xF2ng th\u0103m nu\xF4i"
+      position: {x: 11.177019, y: -10.178044}
+      triangles:
+      - {x: 15.560236, y: -13.691836}
+      - {x: 6.7938013, y: -13.691836}
+      - {x: 6.7938013, y: -6.6642547}
+      - {x: 15.560236, y: -13.691836}
+      - {x: 6.7938013, y: -6.6642547}
+      - {x: 15.560236, y: -6.6642547}
+    - id: OfficeA_floor
+      title: "V\u0103n ph\xF2ng"
+      position: {x: -11.57713, y: -10.178045}
+      triangles:
+      - {x: -6.8724647, y: -13.691836}
+      - {x: -16.281797, y: -13.691836}
+      - {x: -16.281797, y: -6.664253}
+      - {x: -6.8724647, y: -13.691836}
+      - {x: -16.281797, y: -6.664253}
+      - {x: -6.8724647, y: -6.664253}
+    - id: KitchenStock_floor
+      title: "Kho b\u1EBFp"
+      position: {x: -27.540754, y: -7.3803067}
+      triangles:
+      - {x: -25.245789, y: -13.772561}
+      - {x: -29.83572, y: -13.772561}
+      - {x: -29.83572, y: -0.988052}
+      - {x: -25.245789, y: -13.772561}
+      - {x: -29.83572, y: -0.988052}
+      - {x: -25.245789, y: -0.988052}
+    - id: ToiletsA_floor
+      title: WC
+      position: {x: 28.490068, y: -7.5925903}
+      triangles:
+      - {x: 32.394783, y: -13.091416}
+      - {x: 24.585352, y: -13.091416}
+      - {x: 24.585352, y: -2.093765}
+      - {x: 32.394783, y: -13.091416}
+      - {x: 24.585352, y: -2.093765}
+      - {x: 32.394783, y: -2.093765}
+    - id: Stock_floor
+      title: "Ph\xF2ng l\u01B0u tr\u1EEF"
+      position: {x: 26.348667, y: 2.5289133}
+      triangles:
+      - {x: 32.278194, y: -0.9848782}
+      - {x: 20.419138, y: -0.9848784}
+      - {x: 20.419138, y: 6.0427046}
+      - {x: 32.278194, y: -0.9848782}
+      - {x: 20.419138, y: 6.0427046}
+      - {x: 32.278194, y: 6.0427046}
+    - id: KitchenA_floor
+      title: "B\u1EBFp"
+      position: {x: -22.000858, y: 2.528915}
+      triangles:
+      - {x: -14.988675, y: -0.98487663}
+      - {x: -29.013042, y: -0.98487675}
+      - {x: -29.013042, y: 6.042706}
+      - {x: -14.988675, y: -0.98487663}
+      - {x: -29.013042, y: 6.042706}
+      - {x: -14.988675, y: 6.0427065}
+    - id: Basement_Stairs
+      title: "Xu\u1ED1ng h\u1EA7m"
+      position: {x: 17.111977, y: -10.193623}
+      triangles: []
+  - height: 3.7896562
+    image: {fileID: 2800000, guid: 81c7b3a7ffe8de348bae631166b71f45, type: 3}
+    roomTriangles:
+    - {x: -16.02226, y: -0.98487747}
+    - {x: -30.046629, y: -0.9848777}
+    - {x: -30.046629, y: 6.0427046}
+    - {x: -16.02226, y: -0.98487747}
+    - {x: -30.046629, y: 6.0427046}
+    - {x: -16.02226, y: 6.042705}
+    - {x: 32.278194, y: -0.98487914}
+    - {x: 20.419136, y: -0.98487914}
+    - {x: 20.419136, y: 6.042703}
+    - {x: 32.278194, y: -0.98487914}
+    - {x: 20.419136, y: 6.042703}
+    - {x: 32.278194, y: 6.042703}
+    - {x: 29.716099, y: -13.091417}
+    - {x: 24.585352, y: -13.091417}
+    - {x: 24.585352, y: -2.0937665}
+    - {x: 29.716099, y: -13.091417}
+    - {x: 24.585352, y: -2.0937665}
+    - {x: 29.716099, y: -2.0937665}
+    - {x: 17.502144, y: -13.691836}
+    - {x: 11.942662, y: -13.691836}
+    - {x: 11.942662, y: -6.664255}
+    - {x: 17.502144, y: -13.691836}
+    - {x: 11.942662, y: -6.664255}
+    - {x: 17.502144, y: -6.664255}
+    - {x: 12.485183, y: -13.691834}
+    - {x: 4.0882435, y: -13.691834}
+    - {x: 4.0882435, y: -6.664254}
+    - {x: 12.485183, y: -13.691834}
+    - {x: 4.0882435, y: -6.664254}
+    - {x: 12.485183, y: -6.664254}
+    - {x: -6.8724647, y: -13.691834}
+    - {x: -16.281797, y: -13.691834}
+    - {x: -16.281797, y: -6.6642537}
+    - {x: -6.8724647, y: -13.691834}
+    - {x: -16.281797, y: -6.6642537}
+    - {x: -6.8724647, y: -6.6642537}
+    - {x: 2.571841, y: -13.691834}
+    - {x: -6.8374934, y: -13.691834}
+    - {x: -6.8374934, y: -6.6642528}
+    - {x: 2.571841, y: -13.691834}
+    - {x: -6.8374934, y: -6.6642528}
+    - {x: 2.5718408, y: -6.6642528}
+    - {x: -13.9041395, y: -31.883364}
+    - {x: -27.922178, y: -31.883364}
+    - {x: -27.922178, y: -13.775411}
+    - {x: -13.9041395, y: -31.883364}
+    - {x: -27.922178, y: -13.775411}
+    - {x: -13.9041395, y: -13.775411}
+    rooms:
+    - id: Bathroom_floor
+      title: "Ph\xF2ng t\u1EAFm"
+      position: {x: -23.034445, y: 2.5289137}
+      triangles:
+      - {x: -16.02226, y: -0.98487747}
+      - {x: -30.046629, y: -0.9848777}
+      - {x: -30.046629, y: 6.0427046}
+      - {x: -16.02226, y: -0.98487747}
+      - {x: -30.046629, y: 6.0427046}
+      - {x: -16.02226, y: 6.042705}
+    - id: Classroom_floor
+      title: "L\u1EDBp h\u1ECDc"
+      position: {x: 26.348665, y: 2.5289118}
+      triangles:
+      - {x: 32.278194, y: -0.98487914}
+      - {x: 20.419136, y: -0.98487914}
+      - {x: 20.419136, y: 6.042703}
+      - {x: 32.278194, y: -0.98487914}
+      - {x: 20.419136, y: 6.042703}
+      - {x: 32.278194, y: 6.042703}
+    - id: Toilets_floor
+      title: WC
+      position: {x: 27.150724, y: -7.5925922}
+      triangles:
+      - {x: 29.716099, y: -13.091417}
+      - {x: 24.585352, y: -13.091417}
+      - {x: 24.585352, y: -2.0937665}
+      - {x: 29.716099, y: -13.091417}
+      - {x: 24.585352, y: -2.0937665}
+      - {x: 29.716099, y: -2.0937665}
+    - id: Kitchen_floor
+      title: "B\u1EBFp nh\u1ECF"
+      position: {x: 14.722403, y: -10.178045}
+      triangles:
+      - {x: 17.502144, y: -13.691836}
+      - {x: 11.942662, y: -13.691836}
+      - {x: 11.942662, y: -6.664255}
+      - {x: 17.502144, y: -13.691836}
+      - {x: 11.942662, y: -6.664255}
+      - {x: 17.502144, y: -6.664255}
+    - id: Office_floor
+      title: "V\u0103n ph\xF2ng nghi\xEAn c\u1EE9u"
+      position: {x: 8.286713, y: -10.178045}
+      triangles:
+      - {x: 12.485183, y: -13.691834}
+      - {x: 4.0882435, y: -13.691834}
+      - {x: 4.0882435, y: -6.664254}
+      - {x: 12.485183, y: -13.691834}
+      - {x: 4.0882435, y: -6.664254}
+      - {x: 12.485183, y: -6.664254}
+    - id: ExamRoom_floor
+      title: "Ph\xF2ng kh\xE1m"
+      position: {x: -11.577131, y: -10.178044}
+      triangles:
+      - {x: -6.8724647, y: -13.691834}
+      - {x: -16.281797, y: -13.691834}
+      - {x: -16.281797, y: -6.6642537}
+      - {x: -6.8724647, y: -13.691834}
+      - {x: -16.281797, y: -6.6642537}
+      - {x: -6.8724647, y: -6.6642537}
+    - id: Surgery_floor
+      title: "Ph\xF2ng ph\u1EABu thu\u1EADt"
+      position: {x: -2.1328263, y: -10.178043}
+      triangles:
+      - {x: 2.571841, y: -13.691834}
+      - {x: -6.8374934, y: -13.691834}
+      - {x: -6.8374934, y: -6.6642528}
+      - {x: 2.571841, y: -13.691834}
+      - {x: -6.8374934, y: -6.6642528}
+      - {x: 2.5718408, y: -6.6642528}
+    - id: Bedroom_floor
+      title: "Ph\xF2ng b\u1EC7nh nh\xE2n"
+      position: {x: -20.913158, y: -22.829388}
+      triangles:
+      - {x: -13.9041395, y: -31.883364}
+      - {x: -27.922178, y: -31.883364}
+      - {x: -27.922178, y: -13.775411}
+      - {x: -13.9041395, y: -31.883364}
+      - {x: -27.922178, y: -13.775411}
+      - {x: -13.9041395, y: -13.775411}
 --- !u!114 &498605991
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9376,7 +9771,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7304924527479122836, guid: 3ffb82f378eae944cb2db54acc4d0349, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7304924527488604642, guid: 3ffb82f378eae944cb2db54acc4d0349, type: 3}
       propertyPath: m_Controller
@@ -15271,7 +15666,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8955459316818044059, guid: dd25f98c1fb2e084ba6ef362e783905b, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -16465,6 +16860,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f5e49c672aadbc640a15337aedbb5ee5, type: 3}
       insertIndex: -1
       addedObject: {fileID: 493918303}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f5e49c672aadbc640a15337aedbb5ee5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 493918304}
   m_SourcePrefab: {fileID: 100100000, guid: f5e49c672aadbc640a15337aedbb5ee5, type: 3}
 --- !u!114 &1566430426
 MonoBehaviour:
@@ -16712,6 +17110,48 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dc828a4ce8094a847acf56b93f9fdc08, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FireballEnemy
+  visionRange: 10
+  visionAngle: 120
+  attackRange: 2
+  player: {fileID: 0}
+  obstacleMask:
+    m_Bits: 0
+  eyeHeight: 1.5
+  attackDamage: 10
+  attackCooldown: 2
+  damageDistance: 2.5
+  useAnimationEvents: 1
+  attackHitDelay: 0.5
+  attackMaxDuration: 1.5
+  hitTrigger: Hit
+  deathTrigger: Death
+  hitStunTime: 0.4
+  hitReactCooldown: 0.8
+  waypoints: []
+  patrolRadius: 15
+  patrolSpeed: 2
+  waitAtPoint: 2
+  arriveThreshold: 0.5
+  chaseSpeed: 4.5
+  loseSightTime: 3
+  destinationUpdateRate: 0.15
+  turnSpeed: 5
+  currentState: 0
+  throwRange: 12
+  throwDelay: 0.9
+  minThrowInterval: 2.2
+  throwPoint: {fileID: 0}
+  aimHeight: 1
+  throwSound: {fileID: 0}
+  fireballSpeed: 12
+  fireballRadius: 0.3
+  impactDamage: 15
+  splashRadius: 1.5
+  fireballHitMask:
+    m_Bits: 4294967291
+  burnDuration: 5
+  burnDamagePerSecond: 5
+  burnTickInterval: 0.5
 --- !u!4 &1583801184 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1764459419247691118, guid: 1337a150cec43e5489991d5c4668591d, type: 3}

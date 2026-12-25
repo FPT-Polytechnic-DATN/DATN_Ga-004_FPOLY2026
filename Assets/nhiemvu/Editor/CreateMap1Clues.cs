@@ -9,6 +9,9 @@ using UnityEngine.Rendering;
 // Cách dùng: chọn ảnh giấy (hoặc prefab giấy) trong cửa sổ Project, rồi bấm menu Tools > Map 1.
 public static class CreateMap1Paper
 {
+    [InitializeOnLoadMethod]
+    private static void KiemTra() => Debug.Log("CreateMiniMap đã được biên dịch");
+
     [MenuItem("Tools/Map 1/Đổi hình tờ giấy")]
     private static void ReplacePapers() { Replace(false, 0.3f); }
 

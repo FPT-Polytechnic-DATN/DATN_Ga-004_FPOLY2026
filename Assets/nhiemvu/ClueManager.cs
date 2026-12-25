@@ -24,7 +24,7 @@ public class ClueManager : MonoBehaviour
     private bool reading, journalOpen, paused, finalShown;
     private int selected, memories;
     private float savedTimeScale = 1f;
-    private string objective, pendingObjective;
+    private string objective, pendingObjective, pendingClue;
     private AudioClip pendingSound;
 
     public static void SetObjective(string text)
@@ -101,6 +101,7 @@ public class ClueManager : MonoBehaviour
         journal.Add(current);
         pendingObjective = note.nextObjective;
         pendingSound = note.soundAfterReading;
+        pendingClue = note.name;
         if (note.isMemory) memories++;
 
         reading = true;
@@ -126,6 +127,8 @@ public class ClueManager : MonoBehaviour
             return;
         }
         Resume();
+        MiniMap.OnClue(pendingClue); // đánh dấu gợi ý trên bản đồ
+        pendingClue = null;
     }
 
     private void Pause()
@@ -182,7 +185,7 @@ public class ClueManager : MonoBehaviour
             text.normal.textColor = Color.white;
             GUI.Label(new Rect(w * 0.6f - 20f, 15f, w * 0.4f, h * 0.2f), "Mục tiêu: " + objective, text);
 
-            if (nearest != null)
+            if (nearest != null && Time.timeScale > 0f)
             {
                 text.alignment = TextAnchor.MiddleCenter;
                 GUI.Label(new Rect(0f, h * 0.6f, w, size * 2f), "Nhấn E để xem " + nearest.title, text);
