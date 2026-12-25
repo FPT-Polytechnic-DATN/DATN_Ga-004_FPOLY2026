@@ -183,7 +183,7 @@ public class ClueManager : MonoBehaviour
         {
             text.alignment = TextAnchor.UpperRight;
             text.normal.textColor = Color.white;
-            GUI.Label(new Rect(w * 0.6f - 20f, 15f, w * 0.4f, h * 0.2f), "Mục tiêu: " + objective, text);
+            GUI.Label(new Rect(w * 0.6f - 20f, MiniMap.Bottom + 15f, w * 0.4f, h * 0.2f), "Mục tiêu: " + objective, text);
 
             if (nearest != null && Time.timeScale > 0f)
             {

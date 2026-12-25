@@ -65,6 +65,15 @@ public class MiniMap : MonoBehaviour
     private float nextScan;
 
     private static MiniMap instance;
+    // Mép dưới của bản đồ nhỏ. Bằng 0 khi bản đồ bị tắt hoặc đang mở lớn.
+    public static float Bottom
+    {
+        get
+        {
+            if (instance == null || !instance.isActiveAndEnabled || instance.open || instance.levels.Count == 0) return 0f;
+            return 20f + Screen.height * instance.screenSize;
+        }
+    }
     private readonly List<Hint> activeHints = new List<Hint>();
     private bool open;
     private int shownLevel;
@@ -220,7 +229,7 @@ public class MiniMap : MonoBehaviour
         else
         {
             float size = h * screenSize;
-            Rect area = new Rect(w - size - 20f, h * 0.14f, size, size);
+            Rect area = new Rect(w - size - 20f, 20f, size, size);
             GUI.color = new Color(0f, 0f, 0f, 0.65f);
             GUI.DrawTexture(area, Texture2D.whiteTexture);
             GUI.color = Color.white;
