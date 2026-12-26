@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "343529238702",
+    "project_id": "datn-26418",
+    "storage_bucket": "datn-26418.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:343529238702:android:986713248aead7adc1fd3f",
+        "android_client_info": {
+          "package_name": "com.khanhg.thelastescape"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "343529238702-oqkogdtat6nvpv5vvoddac55jg4rabjn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBVHRRV520XEqMwkApmdItcTmdU8vdtEpY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "343529238702-oqkogdtat6nvpv5vvoddac55jg4rabjn.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
